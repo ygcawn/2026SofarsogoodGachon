@@ -119,10 +119,10 @@ const VB=[
 ['issue','issues','issued','issued','issuing',['a press release','new parking permits','refunds']],
 ['expand','expands','expanded','expanded','expanding',['its product line','the warehouse','its delivery service']],
 ['submit','submits','submitted','submitted','submitting',['the final report','the application','the quarterly budget']],
-['write','writes','wrote','written','writing',['the annual report','a press release','the user manual']],
+['write','writes','wrote','written','writing',['a press release','the user manual']],
 ['choose','chooses','chose','chosen','choosing',['a new supplier','the conference venue','the winning design']],
 ];
-const T_PAST=['last month','two weeks ago','yesterday','last quarter','in 2019'];
+const T_PAST=['last month','two weeks ago','yesterday','last quarter'];
 const T_FUT=['next month','tomorrow','next quarter','later this year','next Monday'];
 const T_PERF=['since last year','over the past five years','in the past three months','since 2020'];
 const T_PRES=['every quarter','every year','each month','every Friday'];
@@ -154,7 +154,7 @@ const FAM=[
  {f:['employ','employment','employee','employed'],fr:[[2,'The company plans to hire one more ___ next month.','one more + ___ (hire의 목적어) → 사람명사(가산)'],[1,'She is seeking full-time ___.','형용사 + ___ → 명사 (불가산, 고용)']]},
  {f:['promote','promotion','promotional','promotionally'],fr:[[2,'The firm is known for its ___ flyers.','소유격 + ___ + 명사 → 형용사'],[1,'Mr. Lee was given a ___ to director.','a + ___ → 명사']]},
  {f:['compete','competence','competent','competently'],fr:[[2,'Mr. Cho is a ___ supervisor who trains new staff well.','a + ___ + 명사 → 형용사']]},
- {f:['distribute','distribution','distributor','distributed'],fr:[[1,'The magazine is printed, but ___ will not begin for a month.','주어 자리 → 명사 (유통)']]},
+ {f:['distribute','distribution','distributor','distributed'],fr:[[1,'The magazine has been printed, but ___ will not begin for a month.','주어 자리 → 명사 (유통)']]},
 ];
 G['품사 자리']=()=>{const f=pick(FAM),fr=pick(f.fr);const [p,g]=P();let q=fr[1].replace('{C}',C()).replace('{P}',p).replace('{E}',pick(['conference','fundraiser','trade show','charity run']));let ans=fr[3]||f.f[fr[0]];if(fr[3]){const wr=f.f.filter(x=>x!==f.f[fr[0]]);return Q('품사 자리',q,ans,wr,fr[2])}if(/^___/.test(q))ans=cap(ans);const wr=f.f.filter(x=>x!==f.f[fr[0]]).map(x=>/^___/.test(q)?cap(x):x);return Q('품사 자리',q,ans,wr,fr[2])};
 
@@ -166,7 +166,7 @@ const HAB=[['hire','seasonal workers','every summer'],['conduct','a customer sur
 G['시제 · 태']=()=>{const c=C();const k=pick(['pa','fa','pp','fp','perf','pres']);
  if(k==='perf'){const [b,o]=pick(PERF),v=vf(b);return Q('시제 · 태',`${c} ___ ${o} ${pick(T_PERF)}.`,'has '+v[3],['had '+v[3],'will '+v[0],'is '+v[4]],'since / over the past ~ / for the past ~ → 현재완료 has p.p.')}
  if(k==='pres'){const [b,o,t]=pick(HAB),v=vf(b);return Q('시제 · 태',`${c} ___ ${o} ${t}.`,v[1],[v[2],'will be '+v[3],'is '+v[3]],'every / each + 시간 → 반복되는 일은 현재시제, 주어 단수 → -s')}
- const v=pick(VB),o=pick(v[5]);const DAY=['yesterday','tomorrow','next Monday'];const tp=a=>pick(['renovate','expand'].includes(v[0])?a.filter(x=>!DAY.includes(x)):a);const op=[v[2],'was '+v[3],'will '+v[0],'will be '+v[3]];
+ const v=pick(VB),o=pick(v[5]);const DAY=['yesterday','tomorrow','next Monday'];const tp=a=>pick((['renovate','expand'].includes(v[0])||/user manual/.test(o))?a.filter(x=>!DAY.includes(x)):a);const op=[v[2],'was '+v[3],'will '+v[0],'will be '+v[3]];
  if(k==='pa')return Q('시제 · 태',`${c} ___ ${o} ${tp(T_PAST)}.`,v[2],op,'과거 시간 표현 + 뒤에 목적어 있음 → 능동 과거');
  if(k==='fa')return Q('시제 · 태',`${c} ___ ${o} ${tp(T_FUT)}.`,'will '+v[0],op,'미래 시간 표현 + 목적어 있음 → 능동 미래');
  const subj=cap(o.replace(/^its /,c+(c.endsWith('s')?"' ":"'s ")));const pl=isPl(o);
@@ -175,7 +175,7 @@ G['시제 · 태']=()=>{const c=C();const k=pick(['pa','fa','pp','fp','perf','pr
  return Q('시제 · 태',`${subj} ___ ${tp(T_FUT)}.`,'will be '+v[3],[v[2],IV?'has '+v[3]:'will '+v[0],(pl?'were ':'was ')+v[3]],'뒤에 목적어 없음 → 수동, 미래 표현 → will be p.p.')};
 
 /* 3. 수 일치 · 시제 공식 */
-G['수 일치 · 공식']=()=>{const pl=pick(PL),v=pick(VB.filter(x=>['review','submit','update','sign','complete','approve'].includes(x[0]))),o=pick(v[5].filter(x=>!/^its /.test(x))),[p]=P();const k=Math.random()*8|0;
+G['수 일치 · 공식']=()=>{const pl=pick(PL),v=pick(VB.filter(x=>['review','submit','update','sign','complete','approve'].includes(x[0]))),o=pick(v[5].filter(x=>!/^its |renovation/.test(x))),[p]=P();const k=Math.random()*8|0;
  if(k===0)return Q('수 일치 · 공식',`The number of ${pick(['customers','employees','orders','visitors','complaints','applications'])} ___ increased ${pick(T_PERF)}.`,'has',['have','having','to have'],'the number of + 복수명사 → 단수 동사 (주어는 number)');
  if(k===1)return Q('수 일치 · 공식',`A number of ${pick(['orders','complaints','applications','inquiries'])} ___ been received ${pick(['this morning','since Monday','this week'])}.`,'have',['has','having','to have'],'a number of (= many) + 복수명사 → 복수 동사');
  if(k===2)return Q('수 일치 · 공식',`Each of the ${pick(['complaints','orders','reports','applications'])} ___ reviewed carefully.`,'is',['are','be','being'],'each of the + 복수명사 → 단수 동사');
@@ -188,7 +188,7 @@ G['수 일치 · 공식']=()=>{const pl=pick(PL),v=pick(VB.filter(x=>['review','
 /* 4. to V · -ing */
 const EMP=[['attend','attending','attended','the seminar'],['submit','submitting','submitted','the report by Friday'],['review','reviewing','reviewed','the proposal'],['complete','completing','completed','the online survey'],['update','updating','updated','the customer database'],['visit','visiting','visited','the new branch']];
 const CVP=[['reduce','reducing','reduced','operating costs'],['expand','expanding','expanded','into Asian markets'],['meet','meeting','met','customer needs'],['improve','improving','improved','customer service']];
-G['to V · -ing']=()=>{const [p]=P(),c=C();const k=Math.random()*8|0;const cv=pick(CVP);const A='attend',S='submit',V='review',M='complete',U='update',I='visit';const OK={recommends:[A,S,V,M,U,I],suggested:[A,S,V,M,U,I],considered:[A,V,U,I],postponed:[V,U,I],allows:[A,V,U,I],encourages:[A,V,M,U,I],requires:[A,S,V,M,U,I],asks:[A,S,V,M,U,I],advises:[A,V,M,I],reminds:[A,S,V,M,U,I],invites:[A,V,M,I],expects:[A,S,V,M,U,I],required:[A,S,V,M,U,I],asked:[A,S,V,M,U,I],encouraged:[A,V,M,U,I],reminded:[A,S,V,M,U,I],advised:[A,V,M,I],expected:[A,S,V,M,U,I],invited:[A,V,M,I],'had difficulty':[A,V,M,U],'spent two hours':[V,U],'is busy':[V,U],'is too busy':[A,V,I],'is eager':[A,I],'is ready':[A,S,V,I],'is likely':[A,S,V,I],'is scheduled':[A,S,I]};const ek=vb=>pick(EMP.filter(x=>OK[vb].includes(x[0])));
+G['to V · -ing']=()=>{const [p]=P(),c=C();const k=Math.random()*8|0;const cv=pick(CVP);const A='attend',S='submit',V='review',M='complete',U='update',I='visit';const OK={recommends:[A,S,V,M,U,I],suggested:[A,S,V,M,U,I],considered:[A,V,U,I],postponed:[V,U,I],allows:[A,V,U,I],encourages:[A,V,M,U,I],requires:[A,S,V,M,U],asks:[A,S,V,M,U],advises:[A,V,M],reminds:[A,S,V,M,U],invites:[A,V,M,I],expects:[A,S,V,M,U],required:[A,S,V,M,U],asked:[A,S,V,M,U],encouraged:[A,V,M,U,I],reminded:[A,S,V,M,U],advised:[A,V,M],expected:[A,S,V,M,U],invited:[A,V,M,I],'had difficulty':[A,V,M,U],'spent two hours':[V,U],'is busy':[V,U],'is too busy':[A,V,I],'is eager':[A,I],'is ready':[A,S,V,I],'is likely':[A,S,V,I],'is scheduled':[A,S,I]};const ek=vb=>pick(EMP.filter(x=>OK[vb].includes(x[0])));
  if(k===0){const vb=pick(cv[0]==='meet'?['aims','strives','plans']:['plans','hopes','aims','intends','expects','decided','agreed','promised','strives','wishes']);return Q('to V · -ing',`${c} ${vb} ___ ${cv[3]}.`,'to '+cv[0],[cv[1],cv[0],'to '+cv[1]],'plan / hope / aim / intend / expect / decide / agree / promise / strive / wish + to V')}
  if(k===1){const vb=pick(['recommends','suggested','considered','postponed']);const e=ek(vb);return Q('to V · -ing',`${p} ${vb} ___ ${e[3]}.`,e[1],['to '+e[0],e[0],e[2]],'recommend / suggest / consider / postpone + -ing')}
  if(k===2){const vb=pick(['allows','encourages','requires','asks','advises','reminds','invites','expects']);const e=ek(vb);return Q('to V · -ing',`${c} ${vb} employees ___ ${e[3]}.`,'to '+e[0],[e[1],e[0],e[2]],'5형식 동사 + 목적어 + to V')}
@@ -232,7 +232,7 @@ const PART=[
 G['분사']=()=>{const r=pick(PART);const [p]=P();return Q('분사',r[0].replace('{C}',C()).replace('{P}',p),r[1],r[2],r[3])};
 
 /* 6. 전치사 vs 접속사 */
-const BADW=[['the heavy rain','it rained heavily'],['the strong winds','the winds were strong']],BADO=[['the unexpected delay','the shipment was delayed'],['the high cost','the cost was high'],['the staff shortage','the team was short-staffed'],['the low ticket sales','ticket sales were low'],['the technical problems','the system failed']];
+const BADW=[['the heavy rain','it rained heavily'],['the strong winds','the winds were strong']],BADO=[['the unexpected delay','the shipment was delayed'],['the high rental fee','the rental fee was high'],['the staff shortage','the team was short-staffed'],['the low ticket sales','ticket sales were low'],['the technical problems','the system failed']];
 const EVW=['outdoor concert','charity run','company picnic'],EVO=['product launch','trade show','grand opening'];
 G['전치사 vs 접속사']=()=>{const k=Math.random()*5|0;
  if(k<2){const w=Math.random()<.4,b=pick(w?BADW:BADO),cl=Math.random()<.5,e=pick(w?EVW:/ticket/.test(b[0])?['trade show','charity concert']:EVO);const con=k===0;
@@ -242,8 +242,8 @@ G['전치사 vs 접속사']=()=>{const k=Math.random()*5|0;
   return Q('전치사 vs 접속사',q,cl?cj:pr,[cl?pr:cj,...opp],`${cl?'뒤에 S+V → 접속사':'뒤에 명사구 → 전치사'}, 의미는 ${con?'양보(~에도 불구하고)':'이유(~때문에)'}`)}
  if(k===2){const cl=Math.random()<.5;const x=cl?pick(['the floors are being repaired','the inspection is under way','the lobby is being renovated']):pick(['the renovation','the inspection','the holiday season']);
   return Q('전치사 vs 접속사',`The east entrance will be closed ___ ${x}.`,cl?'while':'during',[cl?'during':'while','despite','although'],cl?'뒤에 S+V → 접속사 while':'뒤에 명사구 → 전치사 during')}
- if(k===3){const cl=Math.random()<.5;const x=cl?pick(['it rains','an emergency occurs','the power goes out']):pick(['inclement weather','an emergency','a power outage']);
-  return Q('전치사 vs 접속사',`___ ${x}, employees may work from home.`,cl?pick(['If','In case']):'In case of',cl?['In case of','Because of','Despite']:['If','Although','Since'],cl?'뒤에 S+V → 접속사 (if / in case)':'뒤에 명사 → 전치사 in case of')}
+ if(k===3){const cl=Math.random()<.5;const x=cl?pick(['heavy snow is expected','an emergency occurs','the power goes out']):pick(['inclement weather','an emergency','a power outage']);
+  return Q('전치사 vs 접속사',`___ ${x}, employees may work from home.`,cl?'If':'In case of',cl?['In case of','Because of','Despite']:['If','Although','Since'],cl?'뒤에 S+V → 접속사 if':'뒤에 명사 → 전치사 in case of')}
  const cl=Math.random()<.5;const x=cl?pick(['you register by Friday','you submit the form','you present a receipt']):pick(['a receipt','prior registration','a valid ID']);
  return Q('전치사 vs 접속사',cl?`___ ${x}, you cannot attend the workshop.`.replace('cannot attend the workshop',x.includes('receipt')?'cannot get a refund':'cannot attend the workshop'):`___ ${x}, you cannot ${x.includes('receipt')?'get a refund':'enter the building'}.`,cl?'Unless':'Without',cl?['Without','Despite','Because of']:['Unless','Although','Because'],cl?'뒤에 S+V + ~하지 않으면 → 접속사 unless':'뒤에 명사 + ~없이(않으면) → 전치사 without')};
 
@@ -301,10 +301,21 @@ const PAIR=[
 ['There has been a sharp increase ___ sales.','in','증감 명사 + in'],['The plan led to a reduction ___ costs.','in','증감 명사 + in'],['There is strong demand ___ organic food.','for','demand for'],['Members have access ___ the fitness center.','to','access to'],['The new rule had a big impact ___ sales.','on','impact on'],
 ['{C} will provide all guests ___ a free map.','with','provide A with B'],['He attributed his success ___ hard work.','to','attribute A to B'],['We will notify you ___ any changes.','of','notify A of B'],['The fence prevents animals ___ entering the area.','from','prevent A from -ing'],['They converted the warehouse ___ an office.','into','convert A into B'],['Please replace the old part ___ a new one.','with','replace A with B'],
 ];
-G['전치사 짝꿍']=()=>{const r=pick(PAIR);const [p]=P();const ALT={comparable:['with'],reduction:['of'],converted:['to'],concerned:['by','with','at','over'],pleased:['about','by'],notify:['about']};const ex=Object.keys(ALT).filter(k=>r[0].includes(k)).flatMap(k=>ALT[k]);const wr=shuf(PREP.filter(x=>x!==r[1]&&!ex.includes(x))).slice(0,3);return Q('전치사 짝꿍',r[0].replace('{C}',C()).replace('{P}',p),r[1],wr,r[2])};
+G['전치사 짝꿍']=()=>{const r=pick(PAIR);const [p]=P();const ALT={comparable:['with'],reduction:['of'],converted:['to'],concerned:['by','with','at','over'],pleased:['about','by','at'],notify:['about']};const ex=Object.keys(ALT).filter(k=>r[0].includes(k)).flatMap(k=>ALT[k]);const wr=shuf(PREP.filter(x=>x!==r[1]&&!ex.includes(x))).slice(0,3);return Q('전치사 짝꿍',r[0].replace('{C}',C()).replace('{P}',p),r[1],wr,r[2])};
 
 /* 12. 3초 · 고정 표현 (단어 암기 Day 1~9) */
 const FIX=[
+['Please arrive ___ ten minutes before your interview.','at least',['such as','so that','even if'],'at least + 숫자 → 최소한'],
+['The restaurant is busiest ___ noon and 2 P.M.','between',['among','onto','under'],'between A and B'],
+['___ employees with a valid ID can enter the laboratory.','Only',['Almost','Entirely','Neither'],'Only + 명사 → ~만'],
+['___ a competitive salary, the company offers free lunches.','Besides',['Moreover','In addition','Then'],'명사 앞 → 전치사 Besides (= In addition to) / Moreover·In addition은 접속부사'],
+['In ___ with company policy, all receipts must be kept for a year.','accordance',['according','accordingly','accorded'],'in accordance with ~에 따라'],
+['Ms. Ortiz has taken on tasks ___ her regular duties.','beyond',['among','towards','against'],'beyond ~을 넘어서'],
+['The editors are under a lot of ___ to finish the issue by Friday.','pressure',['effort','difficulty','significance'],'be under pressure to V ~하라는 압박을 받다'],
+['Delivery times may vary depending ___ the weather.','on',['at','with','to'],'depending on ~에 따라'],
+['The banquet was moved ___ because the hall was too small.','elsewhere',['seldom','somewhat','rarely'],'move ~ elsewhere 다른 곳으로 옮기다'],
+['The workshop was ___ planned for May but was moved to June.','originally',['finely','smoothly','evenly'],'originally … but → 원래는 ~였으나 바뀜'],
+['Please submit the form early ___ we can process it on time.','so that',['because of','in order to','such as'],'so that + 주어 + can → ~하도록 (in order to 뒤엔 동사원형)'],
 ["Please submit the report no ___ than Friday.", "later", ["late", "latest", "lately"], "no later than 늦어도 ~까지"],
 ["Thanks to good planning, the project is ahead of ___.", "schedule", ["timing", "list", "calendar"], "ahead of schedule 예정보다 일찍"],
 ["The construction is behind ___ because of the heavy rain.", "schedule", ["delay", "late", "list"], "behind schedule 예정보다 늦은"],
@@ -360,6 +371,36 @@ const FIX=[
 ['Mr. Lee has worked as a consultant ___ he joined the firm.','since',['for','during','from'],'since + 시점/절 → 현재완료 (Day 8)'],
 ['The number of visitors has increased ___ the past five years.','over',['since','until','by'],'over the past ~ years → 현재완료 (Day 8)'],
 ];
+
+/* 기출 Actual Test 9 패턴: 5형식 보어, 최상급+possible, No one/Few, which+명사, as well as, 상관접속사, used to */
+const CX5=[['Please keep the fire doors ___ at all times.','closed',['closely','closure','closes']],
+['Regular maintenance keeps the machines ___.','reliable',['reliably','reliability','rely']],
+['Visitors found the guided tour very ___.','informative',['informatively','information','inform']],
+['The committee found the revised proposal ___.','acceptable',['acceptably','acceptance','accept']],
+['The manager considers the new schedule ___.','effective',['effectively','effectiveness','effect']],
+['The new chairs make the waiting area more ___.','comfortable',['comfortably','comfort','comforts']]];
+const CXS=[['We always try to offer the ___ prices possible.','lowest',['low','lower','lowly']],
+['Please complete the survey in the ___ time possible.','shortest',['short','shorter','shortly']],
+['Please reduce the image files to the ___ size possible.','smallest',['small','smaller','smallness']],
+['Our goal is to provide the ___ service possible.','best',['good','better','well']]];
+G['구문 · 구조']=()=>{const k=Math.random()*7|0;const [p]=P();let [p2]=P();while(p2===p)[p2]=P();
+ if(k===0){const r=pick(CX5);return Q('구문 · 구조',r[0],r[1],r[2],'5형식 keep / make / find / consider + 목적어 + 형용사(보어) → 부사 X')}
+ if(k===1){const r=pick(CXS);return Q('구문 · 구조',r[0],r[1],r[2],'the + 최상급 + 명사 + possible → 가능한 한 가장 ~한')}
+ if(k===2){const r=pick([['___ has registered for the Friday session, so it may be canceled.','No one',['Few','Many','Both'],'동사 has(단수) → No one / Few·Many·Both는 복수'],
+  ['___ was available to answer the phone during lunch.','No one',['Few','Many','Several'],'동사 was(단수) → No one / Few·Many·Several은 복수'],
+  ['___ of the applicants have experience in sales, so more training will be provided.','Few',['No one','Each','Nobody'],'___ of + 복수명사 + have(복수) → Few / Each·No one·Nobody는 단수'],
+  ['Very ___ customers have complained about the new design.','few',['little','much','a little'],'가산 복수명사(customers) → few / little·much·less는 불가산']]);return Q('구문 · 구조',r[0],r[1],r[2],r[3])}
+ if(k===3){const r=pick(['The survey will help us determine ___ products customers prefer most.','Please let us know ___ session you would like to attend.','The manager has not decided ___ candidate will be hired.','We need to find out ___ printer on the third floor is broken.']);return Q('구문 · 구조',r,'which',['who','whom','whoever'],'___ + 명사 → which(어떤 ~) / who·whom·whoever는 명사 앞에 못 옴')}
+ if(k===4){const r=pick(['The package includes free breakfast ___ airport transportation.','Applicants should submit a résumé ___ two reference letters.','The store sells office furniture ___ kitchen appliances.','The fee covers registration ___ lunch on both days.']);return Q('구문 · 구조',r,'as well as',['also','too','additionally'],'명사 + ___ + 명사 → 전치사처럼 쓰는 as well as / also·too·additionally는 부사')}
+ if(k===5){const r=pick([[`___ ${p} and ${p2} will attend the trade show.`,'Both',['Either','Neither','Whether'],'Both A and B (and와 짝)'],
+  ['Customers can pay ___ by credit card or in cash.','either',['both','neither','not only'],'either A or B (or와 짝)'],
+  [`___ ${p} nor ${p2} was available on Friday.`,'Neither',['Either','Both','Whether'],'neither A nor B (nor와 짝)'],
+  ['The hotel is known not only for its location ___ for its friendly service.','but also',['as well','nor','either'],'not only A but also B']]);return Q('구문 · 구조',r[0],r[1],r[2],r[3])}
+ const r=pick([['The company used to ___ its products only in local stores.','sell',['selling','sold','sells'],'used to + 동사원형 → 예전에 ~했다'],
+  ['Most employees are now used to ___ the new software.','using',['use','used','uses'],'be used to + -ing → ~에 익숙하다'],
+  ['Staff members used to ___ their timesheets by hand.','submit',['submitting','submitted','submits'],'used to + 동사원형 → 예전에 ~했다'],
+  ['The design team is used to ___ under tight deadlines.','working',['work','worked','works'],'be used to + -ing → ~에 익숙하다']]);
+ return Q('구문 · 구조',r[0],r[1],r[2],r[3])};
 G['3초 · 고정 표현']=()=>{const r=pick(FIX);return Q('3초 · 고정 표현',r[0],r[1],r[2],r[3])};
 
 /* 13. 3초 · 부사 짝꿍 */
@@ -543,6 +584,7 @@ document.addEventListener('click',e=>{const w=e.target.closest('.w');if(w){e.sto
 document.addEventListener('focusin',e=>{const w=e.target.closest&&e.target.closest('.w');if(w)showTip(w)});
 
 Object.assign(GL,{"well": "잘, 충분히", "remarkably": "놀랄 만큼", "enthusiastically": "열정적으로", "jointly": "공동으로", "securely": "안전하게", "personally": "직접, 개인적으로", "automatically": "자동으로", "punctually": "시간을 엄수하여", "formerly": "이전에", "exactly": "정확히", "eagerly": "열심히, 간절히", "tightly": "단단히", "structurally": "구조적으로", "win": "따내다, 이기다", "schedule": "일정을 잡다, 일정(n)", "make": "만들다, (결정을) 내리다", "contact": "연락하다", "follow": "따르다", "present": "제시하다, 발표하다", "achieve": "달성하다", "fasten": "매다, 고정하다", "accommodate": "수용하다", "fulfill": "충족하다, 이행하다", "extend": "연장하다", "direct": "보내다, 지시하다", "provide": "제공하다", "recall": "(제품을) 회수하다", "minimize": "최소화하다", "process": "처리하다", "notify": "알리다 (+사람 of 정보)", "train": "교육하다", "resign": "사임하다", "reside": "거주하다", "consist": "구성되다 (of)", "inquire": "문의하다", "respond": "응답하다 (to)", "reply": "답장하다 (to)", "comply": "준수하다 (with)", "adhere": "고수하다 (to)", "conform": "따르다 (to)", "rise": "오르다 (자동사)", "arise": "발생하다 (자동사)", "raise": "올리다 (타동사)", "happen": "일어나다", "result": "결과로 생기다", "graduate": "졸업하다", "dwindle": "점점 줄어들다", "later": "더 늦은", "no later than": "늦어도 ~까지", "ahead of schedule": "예정보다 일찍", "behind schedule": "예정보다 늦게", "within walking distance": "걸어갈 수 있는 거리에", "out of order": "고장 난", "free of charge": "무료로", "first-come, first-served": "선착순", "full refund": "전액 환불", "eligible": "자격이 있는", "responsible": "책임이 있는", "responsive": "반응이 빠른", "compatible": "호환되는", "comparable": "필적하는, 비교할 만한", "aware": "알고 있는", "inclement weather": "악천후", "inclement": "(날씨가) 궂은", "under construction": "공사 중인", "construction": "건설", "constructor": "건설업자", "exclusive": "독점적인, 전용의", "take place": "개최되다, 일어나다", "in advance": "미리", "inconvenience": "불편", "years of service": "근속 연수", "hesitate": "주저하다", "in full": "전액", "pleased": "기쁜", "for future reference": "나중에 참고하도록", "subject to change": "변경될 수 있는", "final": "최종의", "refreshments": "다과", "participant": "참가자", "participation": "참여", "accountant": "회계사", "satisfaction": "만족", "attendance": "참석, 출석", "appointment": "임명, 약속", "complaint": "불만", "opening": "개장, 개점", "consultant": "컨설턴트", "presenter": "발표자", "performance": "성능, 실적", "instructions": "설명서, 지시", "instructor": "강사", "transportation": "교통편", "candidate": "후보자, 지원자", "merger": "합병", "timesheet": "근무 시간표", "market share": "시장 점유율", "seat belt": "안전벨트", "press conference": "기자회견", "banquet hall": "연회장", "refund": "환불", "defect": "결함", "assembly line": "조립 라인", "automated": "자동화된"});
+Object.assign(GL,{"secure":"안전한, 확보하다","reliable":"믿을 수 있는","informative":"유익한","acceptable":"받아들일 수 있는","effective":"효과적인","comfortable":"편안한","possible":"가능한","no one":"아무도 ~않다","few":"(수가) 거의 없는","which":"어떤 (명사 앞) / 관계사","as well as":"~뿐만 아니라","either":"둘 중 하나","neither":"둘 다 아닌","not only":"~뿐만 아니라","but also":"~도 또한","used to":"(예전에) ~했다","be used to":"~에 익숙하다","at least":"최소한","between":"(둘) 사이에","besides":"~ 외에도 (전치사)","in accordance with":"~에 따라","accordance":"일치, 부합","beyond":"~을 넘어서","pressure":"압박","depending on":"~에 따라","elsewhere":"다른 곳에서","originally":"원래","so that":"~하도록","banquet":"연회","receipt":"영수증","reference letter":"추천서","trade show":"무역 박람회","tight deadline":"촉박한 마감"});
 /* ================= 저장 ================= */
 const KEY='p5gen-v1';let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 S.st=S.st||{};S.on=S.on||TYPES.slice();S.on=S.on.filter(t=>TYPES.includes(t));if(!S.on.length)S.on=TYPES.slice();
