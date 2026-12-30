@@ -1,5 +1,11 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ko"><head>
+<script>/* 카카오톡 인앱 브라우저면 기본 브라우저로 다시 열기 */
+(function(){if(!/KAKAOTALK/i.test(navigator.userAgent)||!/github\.io$/.test(location.hostname))return;
+location.replace('kakaotalk://web/openExternal?url='+encodeURIComponent(location.href));
+addEventListener('DOMContentLoaded',function(){var d=document.createElement('div');d.style.cssText='position:sticky;top:0;z-index:99;background:#fff7d6;border-bottom:1.5px solid #222;padding:10px 14px;font-size:15px;color:#111';
+d.textContent=/iPhone|iPad/i.test(navigator.userAgent)?'카카오톡 안에서 열렸어요. 아래 공유 버튼 → Safari로 열기를 누르면 기록이 잘 유지돼요.':'카카오톡 안에서 열렸어요. 오른쪽 아래 ⋮ → 다른 브라우저로 열기를 누르면 기록이 잘 유지돼요.';document.body.prepend(d)});})();</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>토익 공부</title>
 <style>
 body{margin:0;background:#fafaf7;color:#1a1a1a;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.6}
