@@ -8,8 +8,36 @@ h1{font-size:24px;margin:0 0 28px}
 a{display:block;padding:20px;margin-bottom:14px;border:1.5px solid #222;border-radius:12px;color:#1a1a1a;text-decoration:none;font-size:19px;font-weight:600;background:#fff}
 a span{display:block;font-size:15px;font-weight:400;color:#555;margin-top:4px}
 a:active{background:#eee}
+#nick{margin:-4px 0 14px;padding:14px 16px;border:1.5px dashed #555;border-radius:12px;background:#fff;font-size:16px}
+#nick .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#nick input{font:inherit;padding:8px 10px;border:1.5px solid #222;border-radius:8px;width:10em;background:#fff;color:#111}
+#nick button{font:inherit;padding:8px 14px;border:1.5px solid #222;border-radius:8px;background:#111;color:#fff;cursor:pointer}
+#nick .msg{color:#b00020;font-size:15px;margin-top:6px}
+#nick .tip{color:#555;font-size:14px;margin-top:6px}
 </style></head><body><main>
 <h1>토익 공부</h1>
 <a href="vocab/">토익캠프 단어 암기<span>Day별 훑기 → 암기 → 주제 테스트</span></a>
 <a href="part5/">Part 5 무한 생성기<span>문법 문제 무한 연습 · 실전 30문제</span></a>
-</main></body></html>
+<div id="nick"></div>
+</main><script>
+(function(){
+const URL='https://script.google.com/macros/s/AKfycbyR-SWGoW6FZR6TQYfZ3j1Qx-AjfAA6h-f24jtHChoo-aTyOz0-W1V3YwBQojm1xKld/exec',K='p5lb',box=document.getElementById('nick');
+let st;try{st=JSON.parse(localStorage.getItem(K))||{}}catch(e){st={}}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function draw(msg){
+ if(st.nick){box.innerHTML='<div class="row">순위표 닉네임: <b>'+esc(st.nick)+'</b></div><div class="tip">생성기에서 푼 문제가 이 닉네임으로 기록돼요.</div>';return}
+ box.innerHTML='<div class="row"><span>내 닉네임 설정하기</span><input id="nn" maxlength="12" placeholder="2~12자"><button id="nb">등록</button></div>'+(msg?'<div class="msg">'+esc(msg)+'</div>':'<div class="tip">한 번 정하면 생성기 순위표에 계속 이 이름으로 기록돼요. 다른 사람과 겹칠 수 없어요.</div>');
+ document.getElementById('nb').onclick=reg;document.getElementById('nn').onkeydown=e=>{if(e.key==='Enter')reg()};
+}
+function reg(){const n=document.getElementById('nn').value.trim();
+ if(!/^[가-힣A-Za-z0-9_]{2,12}$/.test(n)||!/[^0-9]/.test(n))return draw('2~12자 한글·영문·숫자·_ (숫자만은 안 돼요)');
+ draw('확인 중…');
+ fetch(URL,{method:'POST',body:JSON.stringify({action:'register',nickname:n})}).then(r=>r.json()).then(r=>{
+  if(!r.ok)return draw(r.error||'등록 실패');
+  try{st=JSON.parse(localStorage.getItem(K))||{}}catch(e){st={}}
+  st.nick=r.nickname;st.token=r.token;try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}draw();
+ }).catch(()=>draw('연결 실패. 잠시 뒤 다시 시도해 주세요'));}
+draw();
+})();
+</script>
+</body></html>
