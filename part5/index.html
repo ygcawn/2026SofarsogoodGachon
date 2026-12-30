@@ -7,6 +7,21 @@
 <meta name="claude:search" content="토익 Part 5 문법 문제를 패턴과 단어 풀로 끝없이 만들어 내는 연습 도구입니다. 품사 자리, 시제와 태, 수 일치, to부정사와 동명사, 분사, 전치사와 접속사, 관계사, 대명사, 비교급, 전치사 짝꿍을 한 문제씩 풀거나 30문제 실전 세트로 풀고 유형별 정답률을 확인합니다. 흰 바탕에 검은 글씨의 단순한 문제 풀이 화면입니다.">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
+#lb{display:none;margin:10px 0 4px;font-size:15px}
+#lb .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#lb input{font:inherit;padding:7px 10px;border:1.5px solid #222;border-radius:8px;width:11em;background:#fff;color:#111}
+#lb button{font:inherit;padding:7px 12px;border:1.5px solid #222;border-radius:8px;background:#fff;color:#111;cursor:pointer}
+#lb .msg{color:#b00020}
+#lbp{display:none;margin-top:10px;border:1.5px solid #222;border-radius:10px;background:#fff;padding:10px 12px}
+#lbp .tabs{display:flex;gap:6px;margin-bottom:8px}
+#lbp .tabs button[aria-pressed=true]{background:#111;color:#fff}
+#lbp ol{margin:0;padding-left:2em;max-height:340px;overflow:auto}
+#lbp li{padding:3px 0}
+#lbp .cr{width:22px;height:17px;vertical-align:-2px;margin-right:6px}
+#lbp li.me{font-weight:700;text-decoration:underline}
+#lbp .n{float:right;font-variant-numeric:tabular-nums}
+</style>
+<style>
 :root{color-scheme:light;--bg:#fff;--ink:#111;--mut:#4a4f57;--line:#cfd3da;--blue:#1d4ed8;--ok:#0b7a43;--bad:#c0261b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -70,6 +85,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}th{col
 
   <h1>Part 5 문법 무한 생성기</h1>
   <p class="sub">기출 패턴 + 단어 암기 Day 1~9에서 외운 표현으로 매번 새 문제가 나와요. 숫자키 1~4로 고르고 Enter로 다음.</p>
+<div id="lb"><div class="row" id="lbrow"></div><div id="lbp"><div class="tabs"><button data-r="today" aria-pressed="true">오늘</button><button data-r="week" aria-pressed="false">최근 7일</button><button data-r="all" aria-pressed="false">전체</button></div><ol id="lbl"></ol></div></div>
   <nav role="tablist">
     <button role="tab" data-t="inf" aria-selected="true">무한 연습</button>
     <button role="tab" data-t="set">실전 30문제</button>
@@ -589,7 +605,7 @@ Object.assign(GL,{"secure":"안전한, 확보하다","reliable":"믿을 수 있�
 const KEY='p5gen-v1';let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 S.st=S.st||{};S.on=S.on||TYPES.slice();S.on=S.on.filter(t=>TYPES.includes(t));if(!S.on.length)S.on=TYPES.slice();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const rec=(t,ok)=>{const s=S.st[t]||(S.st[t]={n:0,c:0});s.n++;if(ok)s.c++;save()};
+const rec=(t,ok)=>{const s=S.st[t]||(S.st[t]={n:0,c:0});s.n++;if(ok)s.c++;save();try{window.LB&&LB.add(1)}catch(e){}};
 const gen=types=>{for(let i=0;i<20;i++){try{const q=G[pick(types)]();if(q.opts.length===4&&q.opts.includes(q.ans))return q}catch(e){}}return G['비교']()};
 const L='ABCD';
 const qHTML=q=>esc(q.q).replace('___','<span class="gap">-------</span>');
@@ -637,11 +653,49 @@ function stats(){const rows=TYPES.map(t=>{const s=S.st[t]||{n:0,c:0};const p=s.n
 let tab='inf';
 function show(t){tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['inf','set'].forEach(x=>$('#t-'+x).hidden=x!==t);if(t==='set'&&!SET)setHome()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();const idx='1234'.indexOf(k)>=0?'1234'.indexOf(k):'abcd'.indexOf(k);
+addEventListener('keydown',e=>{if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;const k=e.key.toLowerCase();const idx='1234'.indexOf(k)>=0?'1234'.indexOf(k):'abcd'.indexOf(k);
  if(tab==='inf'){if(!done&&idx>=0)choose(idx);else if(done&&e.key==='Enter'&&e.target.id!=='nx'){e.preventDefault();next()}}
  if(tab==='set'&&SET&&idx>=0){SET.a[SET.i]=idx;if(SET.i<29){SET.i++;drawSet()}else finishSet()}});
 S.on=TYPES.slice();next();
 }
+</script>
+<script>
+/* 순위표: 구글 시트(Apps Script)에 푼 문제 수를 모음. LB_URL이 비어 있으면 꺼짐. */
+(function(){
+const LB_URL='https://script.google.com/macros/s/AKfycbyR-SWGoW6FZR6TQYfZ3j1Qx-AjfAA6h-f24jtHChoo-aTyOz0-W1V3YwBQojm1xKld/exec';
+const on=LB_URL&&(/github\.io$/.test(location.hostname)||/[?&]lb=1/.test(location.search));
+if(!on)return;
+const K='p5lb',st=(()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}})();
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
+const day=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+st.pending=st.pending||0;if(st.day!==day()){st.day=day();st.today=0}
+const box=document.getElementById('lb'),row=document.getElementById('lbrow'),pan=document.getElementById('lbp'),list=document.getElementById('lbl');
+box.style.display='block';let range='today',busy=false;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const post=b=>fetch(LB_URL,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json());
+function draw(msg){
+ if(!st.nick){row.innerHTML='<span>순위표에 쓸 닉네임</span><input id="lbn" maxlength="12" placeholder="2~12자"><button id="lbreg">등록</button><button id="lbshow">순위 보기</button>'+(msg?'<span class="msg">'+esc(msg)+'</span>':'');
+  document.getElementById('lbreg').onclick=reg;document.getElementById('lbn').onkeydown=e=>{if(e.key==='Enter'){e.stopPropagation();reg()}};}
+ else row.innerHTML='<span><b>'+esc(st.nick)+'</b> · 오늘 '+(st.today||0)+'문제</span><button id="lbshow">순위 보기</button>'+(msg?'<span class="msg">'+esc(msg)+'</span>':'');
+ document.getElementById('lbshow').onclick=toggle;
+}
+function reg(){const n=document.getElementById('lbn').value.trim();
+ if(!/^[가-힣A-Za-z0-9_]{2,12}$/.test(n)||!/[^0-9]/.test(n))return draw('2~12자 한글·영문·숫자·_ (숫자만은 안 돼요)');
+ draw('확인 중…');post({action:'register',nickname:n}).then(r=>{if(!r.ok)return draw(r.error||'등록 실패');st.nick=r.nickname;st.token=r.token;save();draw();flush()}).catch(()=>draw('연결 실패. 잠시 뒤 다시 시도해 주세요'));}
+function flush(){if(!st.nick||busy||st.pending<1)return;const c=Math.min(st.pending,50);busy=true;
+ post({action:'add',nickname:st.nick,token:st.token,count:c}).then(r=>{if(r.ok){st.pending-=c;save()}}).catch(()=>{}).finally(()=>{busy=false});}
+function beacon(){if(!st.nick||st.pending<1||!navigator.sendBeacon)return;const c=Math.min(st.pending,50);
+ if(navigator.sendBeacon(LB_URL,new Blob([JSON.stringify({action:'add',nickname:st.nick,token:st.token,count:c})],{type:'text/plain'}))){st.pending-=c;save()}}
+const CC=[['#f5c518','#b8860b','금'],['#c8ccd2','#7d838c','은'],['#d9905a','#8a5226','동']];
+const crown=i=>'<svg class="cr" viewBox="0 0 24 18" role="img" aria-label="'+CC[i][2]+'왕관"><path d="M2 16 L1 4 L7 9 L12 1 L17 9 L23 4 L22 16 Z" fill="'+CC[i][0]+'" stroke="'+CC[i][1]+'" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="11" r="1.8" fill="#fff" opacity=".8"/></svg>';
+function load(){list.innerHTML='<li>불러오는 중…</li>';fetch(LB_URL).then(r=>r.json()).then(r=>{const a=(r&&r[range])||[];
+ list.innerHTML=a.length?a.map(([n,c],i)=>'<li'+(n===st.nick?' class="me"':'')+'>'+(i<3?crown(i):'')+esc(n)+'<span class="n">'+c+'문제</span></li>').join(''):'<li>아직 기록이 없어요</li>'}).catch(()=>{list.innerHTML='<li>불러오지 못했어요</li>'});}
+function toggle(){const o=pan.style.display==='block';pan.style.display=o?'none':'block';if(!o){flush();setTimeout(load,800)}}
+pan.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{range=b.dataset.r;pan.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));load()});
+window.LB={add(n){if(st.day!==day()){st.day=day();st.today=0}st.today=(st.today||0)+n;st.pending+=n;save();if(st.nick){draw();if(st.pending>=5)flush()}}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')beacon()});
+draw();flush();
+})();
 </script>
 </body>
 </html>
