@@ -13,7 +13,7 @@
 #lb button{font:inherit;padding:7px 12px;border:1.5px solid #222;border-radius:8px;background:#fff;color:#111;cursor:pointer}
 #lb .msg{color:#b00020}
 #lbp{display:none;margin-top:10px;border:1.5px solid #222;border-radius:10px;background:#fff;padding:10px 12px}
-#lbp .tabs{display:flex;gap:6px;margin-bottom:8px}
+#lbp .lbt{font-weight:700;margin-bottom:8px}
 #lbp .tabs button[aria-pressed=true]{background:#111;color:#fff}
 #lbp ol{margin:0;padding-left:2em;max-height:340px;overflow:auto}
 #lbp li{padding:3px 0}
@@ -85,7 +85,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}th{col
 
   <h1>Part 5 문법 무한 생성기</h1>
   <p class="sub">기출 패턴 + 단어 암기 Day 1~9에서 외운 표현으로 매번 새 문제가 나와요. 숫자키 1~4로 고르고 Enter로 다음.</p>
-<div id="lb"><div class="row" id="lbrow"></div><div id="lbp"><div class="tabs"><button data-r="today" aria-pressed="true">오늘</button><button data-r="week" aria-pressed="false">최근 7일</button><button data-r="all" aria-pressed="false">전체</button></div><ol id="lbl"></ol></div></div>
+<div id="lb"><div class="row" id="lbrow"></div><div id="lbp"><div class="lbt">전체 순위 (푼 문제 수)</div><ol id="lbl"></ol></div></div>
   <nav role="tablist">
     <button role="tab" data-t="inf" aria-selected="true">무한 연습</button>
     <button role="tab" data-t="set">실전 30문제</button>
@@ -670,7 +670,7 @@ const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
 const day=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 st.pending=st.pending||0;if(st.day!==day()){st.day=day();st.today=0}
 const box=document.getElementById('lb'),row=document.getElementById('lbrow'),pan=document.getElementById('lbp'),list=document.getElementById('lbl');
-box.style.display='block';let range='today',busy=false;
+box.style.display='block';let range='all',busy=false;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const post=b=>fetch(LB_URL,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json());
 function draw(msg){
@@ -691,7 +691,6 @@ const crown=i=>'<svg class="cr" viewBox="0 0 24 18" role="img" aria-label="'+CC[
 function load(){list.innerHTML='<li>불러오는 중…</li>';fetch(LB_URL).then(r=>r.json()).then(r=>{const a=(r&&r[range])||[];
  list.innerHTML=a.length?a.map(([n,c],i)=>'<li'+(n===st.nick?' class="me"':'')+'>'+(i<3?crown(i):'')+esc(n)+'<span class="n">'+c+'문제</span></li>').join(''):'<li>아직 기록이 없어요</li>'}).catch(()=>{list.innerHTML='<li>불러오지 못했어요</li>'});}
 function toggle(){const o=pan.style.display==='block';pan.style.display=o?'none':'block';if(!o){flush();setTimeout(load,800)}}
-pan.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{range=b.dataset.r;pan.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));load()});
 window.LB={add(n){if(st.day!==day()){st.day=day();st.today=0}st.today=(st.today||0)+n;st.pending+=n;save();if(st.nick){draw();if(st.pending>=5)flush()}}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')beacon()});
 draw();flush();
