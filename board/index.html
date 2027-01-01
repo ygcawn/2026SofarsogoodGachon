@@ -4,7 +4,7 @@
 (function(){if(!/KAKAOTALK/i.test(navigator.userAgent)||!/github\.io$/.test(location.hostname))return;
 location.replace('kakaotalk://web/openExternal?url='+encodeURIComponent(location.href));})();</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>질문 게시판 · 토익 공부</title>
+<title>토론 게시판 · 토익 공부</title>
 <style>
 body{margin:0;background:#fafaf7;color:#1a1a1a;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.6;font-size:16px}
 main{max-width:640px;margin:0 auto;padding:20px 16px 60px}
@@ -49,7 +49,7 @@ label{font-weight:600}
 #bsel .chip{border-radius:8px}
 </style></head><body><main>
 <a class="home" href="../">← 처음 화면</a>
-<h1>질문 게시판</h1>
+<h1>토론 게시판</h1>
 <div class="box" id="acct"></div>
 <div id="boards"></div>
 <div id="view"></div>
@@ -124,7 +124,7 @@ async function list(more) {
   const my = ++seq;
   if (!more) { state.rows = []; state.done = false; }
   if (!more) view.innerHTML =
-    '<div class="bar"><button class="sb-btn sb-main" id="write">질문 쓰기</button>' +
+    '<div class="bar"><button class="sb-btn sb-main" id="write">토론 쓰기</button>' +
     '<input class="search" id="q" placeholder="제목 검색" value="' + esc(state.q) + '"></div>' +
     '<div class="bar" id="tags">' + ['', ...TAGS].map(t => '<button class="chip" data-t="' + esc(t) + '" aria-pressed="' + (state.tag === t) + '">' + (t || '전체') + '</button>').join('') + '</div>' +
     '<div id="rows"><p class="meta">불러오는 중…</p></div><button class="sb-btn more" id="more" hidden>더 보기</button>';
@@ -152,7 +152,7 @@ async function list(more) {
     '<div><div class="t">' + (p.pinned ? '<span class="pin">고정</span>' : '') + (p.hidden ? '<span class="hid">숨김</span>' : '') +
     (p.solved ? '<span class="ok">해결</span>' : '') + esc(p.title) + '</div>' +
     '<div class="meta"><span class="tag">' + esc(p.tag) + '</span>' + who(p.profiles) + ' · ' + ago(p.created_at) + ' · 댓글 ' + p.comment_count + '</div></div></a>'
-  ).join('') : '<p class="meta">아직 글이 없어요. 첫 질문을 올려 보세요!</p>';
+  ).join('') : '<p class="meta">아직 글이 없어요. 첫 토론을 올려 보세요!</p>';
   const mb = document.getElementById('more'); mb.hidden = state.done; mb.onclick = () => list(true);
 }
 
@@ -179,7 +179,7 @@ function write() {
     '<div class="card">' + (state.boards.length > 1 ? '<p class="meta">올릴 게시판: <b>' + esc(boardName()) + '</b></p>' : '') + '<label for="ti">제목</label><input class="f" id="ti" maxlength="80" placeholder="예: Actual Test 9 118번 왜 accordance?">' +
     '<label for="tg">분류</label><select class="f" id="tg">' + TAGS.map(t => '<option>' + t + '</option>').join('') + '</select>' +
     '<label for="bd">내용</label><textarea class="f" id="bd" maxlength="2000" placeholder="어디가 헷갈렸는지, 내가 고른 답과 이유를 적으면 답을 받기 쉬워요"></textarea>' +
-    '<label>사진 (최대 3장)</label><div class="warn">질문할 <b>문제 부분만</b> 잘라서 올려 주세요. 교재 페이지 전체 사진은 올리지 마세요. 얼굴·이름표·알림 창이 찍히지 않았는지도 확인해 주세요.</div>' +
+    '<label>사진 (최대 3장)</label><div class="warn">토론할 <b>문제 부분만</b> 잘라서 올려 주세요. 교재 페이지 전체 사진은 올리지 마세요. 얼굴·이름표·알림 창이 찍히지 않았는지도 확인해 주세요.</div>' +
     '<input type="file" id="ph" accept="image/*" multiple><div class="prev" id="pv"></div>' +
     '<div class="acts"><button class="sb-btn sb-main" id="go">올리기</button><button class="sb-btn" id="cancel">취소</button></div><p class="err" id="er"></p></div>';
   const pv = document.getElementById('pv'), er = document.getElementById('er');
@@ -233,7 +233,7 @@ async function show(id) {
     '<a href="#/">← 목록</a><div class="card"><div class="t" style="font-size:19px;font-weight:700">' +
     (p.pinned ? '<span class="pin">고정</span>' : '') + (p.hidden ? '<span class="hid">숨김</span>' : '') + (p.solved ? '<span class="ok">해결</span>' : '') + esc(p.title) + '</div>' +
     '<div class="meta"><span class="tag">' + esc(p.tag) + '</span>' + who(p.profiles) + ' · ' + ago(p.created_at) + '</div>' +
-    (p.images.length ? '<div class="imgs">' + p.images.map((k, i) => urls[k] ? '<img src="' + esc(urls[k]) + '" alt="질문 사진 ' + (i + 1) + '">' : '').join('') + '</div>' : '') +
+    (p.images.length ? '<div class="imgs">' + p.images.map((k, i) => urls[k] ? '<img src="' + esc(urls[k]) + '" alt="토론 사진 ' + (i + 1) + '">' : '').join('') + '</div>' : '') +
     (p.body ? '<div class="body">' + esc(p.body) + '</div>' : '') +
     '<div class="acts">' +
     (mine ? '<button class="sb-btn" data-a="solve">' + (p.solved ? '해결 취소' : '해결됨으로 표시') + '</button><button class="sb-btn" data-a="del">삭제</button>' : '<button class="sb-link" data-a="flag">신고</button>') +
