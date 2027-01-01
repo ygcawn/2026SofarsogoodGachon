@@ -7,12 +7,16 @@
   const LEGACY_KEY = 'p5lb';
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  // 로그인 라이브러리: 저장소에 넣어 둔 고정 버전(2.121.0)을 쓰고, 파일이 바뀌면 브라우저가 실행을 거부함(SRI)
+  const HERE = (document.currentScript && document.currentScript.src) || location.href;
+  const LIB = { src: new URL('supabase-2.121.0.js', HERE).href,
+                integrity: 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p' };
   function loadLib() {
     if (window.supabase && window.supabase.createClient) return Promise.resolve();
     return new Promise((res, rej) => {
       const s = document.createElement('script');
-      s.src = cfg.lib || 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-      s.onload = res; s.onerror = () => rej(new Error('로그인 도구를 불러오지 못했어요'));
+      s.src = LIB.src; s.integrity = LIB.integrity; s.crossOrigin = 'anonymous';
+      s.onload = res; s.onerror = () => rej(new Error('로그인 도구를 불러오지 못했어요 (파일 검사 실패 또는 연결 문제)'));
       document.head.appendChild(s);
     });
   }
@@ -138,7 +142,8 @@
     }
     set(note('확인 중…'));
     ready.then(c => {
-      if (c) c.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') draw(); });
+      if (!c) { set(note('로그인 도구를 불러오지 못했어요. 새로고침해 주세요.', true)); opts.onChange && opts.onChange(null); return; }
+      c.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') draw(); });
       draw();
     });
     return { refresh: () => draw() };
