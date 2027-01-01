@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<script>/* 카카오톡 인앱 브라우저면 기본 브라우저로 다시 열기 */
+(function(){if(!/KAKAOTALK/i.test(navigator.userAgent)||!/github\.io$/.test(location.hostname))return;
+location.replace('kakaotalk://web/openExternal?url='+encodeURIComponent(location.href));})();</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>질문 게시판 · 토익 공부</title>
+<style>
+body{margin:0;background:#fafaf7;color:#1a1a1a;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.6;font-size:16px}
+main{max-width:640px;margin:0 auto;padding:20px 16px 60px}
+a{color:#1a1a1a}
+.home{display:inline-block;font-size:15px;color:#333;text-decoration:none;padding:6px 0}
+h1{font-size:23px;margin:6px 0 12px}
+.box{margin:0 0 14px;padding:12px 14px;border:1.5px dashed #555;border-radius:12px;background:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 12px}
+.chip{font:inherit;font-size:14px;padding:5px 11px;border:1.5px solid #222;border-radius:999px;background:#fff;color:#111;cursor:pointer}
+.chip[aria-pressed=true]{background:#111;color:#fff}
+.search{flex:1 1 160px;font:inherit;padding:7px 10px;border:1.5px solid #222;border-radius:8px;background:#fff;color:#111}
+.post{display:flex;gap:12px;padding:12px;border:1.5px solid #222;border-radius:12px;background:#fff;margin-bottom:10px;text-decoration:none;color:#1a1a1a}
+.post .th{width:72px;height:72px;flex:0 0 72px;border-radius:8px;background:#eee;object-fit:cover}
+.post .t{font-weight:700;font-size:17px;word-break:break-all}
+.meta{color:#555;font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border:1px solid #555;border-radius:6px;margin-right:4px;color:#333;vertical-align:1px}
+.ok{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;background:#1a5d1a;color:#fff;margin-right:4px;vertical-align:1px}
+.pin{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;background:#8a5a00;color:#fff;margin-right:4px;vertical-align:1px}
+.hid{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;background:#b00020;color:#fff;margin-right:4px;vertical-align:1px}
+.card{padding:14px;border:1.5px solid #222;border-radius:12px;background:#fff;margin-bottom:12px}
+.body{white-space:pre-wrap;word-break:break-word;margin:10px 0}
+.imgs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.imgs img{max-width:100%;max-height:420px;border-radius:8px;border:1px solid #ccc;cursor:zoom-in;background:#eee}
+.cmt{padding:10px 0;border-top:1px solid #ddd}
+.cmt .who{font-weight:700}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+input.f,select.f,textarea.f{font:inherit;width:100%;box-sizing:border-box;padding:9px 10px;border:1.5px solid #222;border-radius:8px;background:#fff;color:#111;margin:4px 0 10px}
+textarea.f{min-height:120px}
+label{font-weight:600}
+.prev{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.prev div{position:relative}
+.prev img{width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid #ccc}
+.prev button{position:absolute;top:2px;right:2px;font:inherit;font-size:13px;border:0;border-radius:6px;background:#111;color:#fff;padding:0 6px;cursor:pointer}
+.warn{background:#fff7d6;border:1.5px solid #222;border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0 12px}
+.err{color:#b00020}
+#viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:50}
+#viewer img{max-width:100%;max-height:100%}
+.more{display:block;margin:10px auto}
+</style></head><body><main>
+<a class="home" href="../">← 처음 화면</a>
+<h1>질문 게시판</h1>
+<div class="box" id="acct"></div>
+<div id="view"></div>
+</main>
+<div id="viewer" role="dialog" aria-label="사진 크게 보기"><img alt=""></div>
+<script src="../assets/config.js"></script>
+<script src="../assets/sb.js"></script>
+<script>
+(function () {
+const TAGS = ['Part 5', 'Part 6', 'Part 7', '어휘', '기타'];
+const PAGE = 20;
+const view = document.getElementById('view');
+const esc = SB.esc;
+let me = null, uid = null;
+const state = { tag: '', q: '', rows: [], done: false };
+
+const ago = t => {
+  const d = (Date.now() - new Date(t)) / 1000;
+  if (d < 60) return '방금'; if (d < 3600) return Math.floor(d / 60) + '분 전';
+  if (d < 86400) return Math.floor(d / 3600) + '시간 전'; if (d < 86400 * 7) return Math.floor(d / 86400) + '일 전';
+  const x = new Date(t); return (x.getMonth() + 1) + '월 ' + x.getDate() + '일';
+};
+const who = p => p ? esc(p.nickname || '알 수 없음') + (p.role === 'teacher' ? ' <span class="sb-badge">선생님</span>' : '') : '알 수 없음';
+const db = () => SB.client;
+
+async function signed(paths) {
+  if (!paths.length) return {};
+  const { data, error } = await db().storage.from('board').createSignedUrls(paths, 3600);
+  if (error) return {};
+  const m = {}; (data || []).forEach(d => { if (d.signedUrl) m[d.path] = d.signedUrl; }); return m;
+}
+
+// ---------- 목록 ----------
+async function list(more) {
+  if (!more) { state.rows = []; state.done = false; }
+  if (!more) view.innerHTML =
+    '<div class="bar"><button class="sb-btn sb-main" id="write">질문 쓰기</button>' +
+    '<input class="search" id="q" placeholder="제목 검색" value="' + esc(state.q) + '"></div>' +
+    '<div class="bar" id="tags">' + ['', ...TAGS].map(t => '<button class="chip" data-t="' + esc(t) + '" aria-pressed="' + (state.tag === t) + '">' + (t || '전체') + '</button>').join('') + '</div>' +
+    '<div id="rows"><p class="meta">불러오는 중…</p></div><button class="sb-btn more" id="more" hidden>더 보기</button>';
+  document.getElementById('write').onclick = () => location.hash = '#/new';
+  const qi = document.getElementById('q');
+  qi.onkeydown = e => { if (e.key === 'Enter') { state.q = qi.value.trim(); list(); } };
+  document.querySelectorAll('#tags .chip').forEach(b => b.onclick = () => { state.tag = b.dataset.t; list(); });
+  let r = db().from('posts').select('id,title,tag,images,solved,pinned,hidden,comment_count,created_at,profiles(nickname,role)')
+    .order('pinned', { ascending: false }).order('created_at', { ascending: false })
+    .range(state.rows.length, state.rows.length + PAGE - 1);
+  if (state.tag) r = r.eq('tag', state.tag);
+  if (state.q) r = r.ilike('title', '%' + state.q.replace(/[%_\\]/g, m => '\\' + m) + '%');
+  const { data, error } = await r;
+  const box = document.getElementById('rows');
+  if (error) { box.innerHTML = '<p class="err">' + esc(SB.msg(error)) + '</p>'; return; }
+  state.rows.push(...data); state.done = data.length < PAGE;
+  const urls = await signed(state.rows.filter(p => p.images.length).map(p => p.images[0]));
+  box.innerHTML = state.rows.length ? state.rows.map(p =>
+    '<a class="post" href="#/p/' + p.id + '">' +
+    (p.images.length && urls[p.images[0]] ? '<img class="th" src="' + esc(urls[p.images[0]]) + '" alt="">' : '<div class="th"></div>') +
+    '<div><div class="t">' + (p.pinned ? '<span class="pin">고정</span>' : '') + (p.hidden ? '<span class="hid">숨김</span>' : '') +
+    (p.solved ? '<span class="ok">해결</span>' : '') + esc(p.title) + '</div>' +
+    '<div class="meta"><span class="tag">' + esc(p.tag) + '</span>' + who(p.profiles) + ' · ' + ago(p.created_at) + ' · 댓글 ' + p.comment_count + '</div></div></a>'
+  ).join('') : '<p class="meta">아직 글이 없어요. 첫 질문을 올려 보세요!</p>';
+  const mb = document.getElementById('more'); mb.hidden = state.done; mb.onclick = () => list(true);
+}
+
+// ---------- 글쓰기 ----------
+function compress(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const max = 1600, r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const tryQ = qs => c.toBlob(b => { if (!b) return rej(new Error('사진을 처리하지 못했어요')); if (b.size <= 1500000 || qs.length === 1) res(b); else tryQ(qs.slice(1)); }, 'image/jpeg', qs[0]);
+      tryQ([0.82, 0.7, 0.6, 0.5]);   // 다시 그리면서 촬영 위치 같은 정보(EXIF)는 지워짐
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이 사진 형식은 열 수 없어요. 캡처하거나 JPG로 바꿔 주세요')); };
+    img.src = url;
+  });
+}
+function write() {
+  const files = [];
+  view.innerHTML =
+    '<div class="card"><label for="ti">제목</label><input class="f" id="ti" maxlength="80" placeholder="예: Actual Test 9 118번 왜 accordance?">' +
+    '<label for="tg">분류</label><select class="f" id="tg">' + TAGS.map(t => '<option>' + t + '</option>').join('') + '</select>' +
+    '<label for="bd">내용</label><textarea class="f" id="bd" maxlength="2000" placeholder="어디가 헷갈렸는지, 내가 고른 답과 이유를 적으면 답을 받기 쉬워요"></textarea>' +
+    '<label>사진 (최대 3장)</label><div class="warn">질문할 <b>문제 부분만</b> 잘라서 올려 주세요. 교재 페이지 전체 사진은 올리지 마세요. 얼굴·이름표·알림 창이 찍히지 않았는지도 확인해 주세요.</div>' +
+    '<input type="file" id="ph" accept="image/*" multiple><div class="prev" id="pv"></div>' +
+    '<div class="acts"><button class="sb-btn sb-main" id="go">올리기</button><button class="sb-btn" id="cancel">취소</button></div><p class="err" id="er"></p></div>';
+  const pv = document.getElementById('pv'), er = document.getElementById('er');
+  const drawPrev = () => {
+    pv.innerHTML = files.map((f, i) => '<div><img src="' + f.url + '" alt="첨부 사진 ' + (i + 1) + '"><button data-i="' + i + '" aria-label="사진 빼기">×</button></div>').join('');
+    pv.querySelectorAll('button').forEach(b => b.onclick = () => { URL.revokeObjectURL(files[b.dataset.i].url); files.splice(+b.dataset.i, 1); drawPrev(); });
+  };
+  document.getElementById('ph').onchange = e => {
+    for (const f of e.target.files) { if (files.length >= 3) { er.textContent = '사진은 3장까지예요'; break; } files.push({ f, url: URL.createObjectURL(f) }); }
+    e.target.value = ''; drawPrev();
+  };
+  document.getElementById('cancel').onclick = () => location.hash = '#/';
+  document.getElementById('go').onclick = async ev => {
+    const btn = ev.target, title = document.getElementById('ti').value.trim();
+    if (!title) { er.textContent = '제목을 적어 주세요'; return; }
+    btn.disabled = true; er.textContent = '';
+    const up = [];
+    try {
+      for (let i = 0; i < files.length; i++) {
+        btn.textContent = '사진 올리는 중 ' + (i + 1) + '/' + files.length;
+        const blob = await compress(files[i].f);
+        const path = uid + '/' + Date.now() + '_' + i + '.jpg';
+        const { error } = await db().storage.from('board').upload(path, blob, { contentType: 'image/jpeg' });
+        if (error) throw error; up.push(path);
+      }
+      btn.textContent = '글 올리는 중';
+      const { data, error } = await db().from('posts').insert({ user_id: uid, title, tag: document.getElementById('tg').value,
+        body: document.getElementById('bd').value.trim(), images: up }).select('id').single();
+      if (error) throw error;
+      files.forEach(f => URL.revokeObjectURL(f.url));
+      location.hash = '#/p/' + data.id;
+    } catch (e) {
+      if (up.length) db().storage.from('board').remove(up);
+      er.textContent = SB.msg(e); btn.disabled = false; btn.textContent = '올리기';
+    }
+  };
+}
+
+// ---------- 글 보기 ----------
+async function show(id) {
+  view.innerHTML = '<p class="meta">불러오는 중…</p>';
+  const { data: p, error } = await db().from('posts')
+    .select('id,user_id,title,body,tag,images,solved,pinned,hidden,created_at,profiles(nickname,role)').eq('id', id).maybeSingle();
+  if (error || !p) { view.innerHTML = '<p class="err">' + (error ? esc(SB.msg(error)) : '없거나 숨겨진 글이에요') + '</p><a href="#/">목록으로</a>'; return; }
+  const { data: cs } = await db().from('comments').select('id,user_id,body,hidden,created_at,profiles(nickname,role)').eq('post_id', id).order('created_at');
+  const urls = await signed(p.images);
+  const mine = p.user_id === uid, T = me && me.role === 'teacher';
+  view.innerHTML =
+    '<a href="#/">← 목록</a><div class="card"><div class="t" style="font-size:19px;font-weight:700">' +
+    (p.pinned ? '<span class="pin">고정</span>' : '') + (p.hidden ? '<span class="hid">숨김</span>' : '') + (p.solved ? '<span class="ok">해결</span>' : '') + esc(p.title) + '</div>' +
+    '<div class="meta"><span class="tag">' + esc(p.tag) + '</span>' + who(p.profiles) + ' · ' + ago(p.created_at) + '</div>' +
+    (p.images.length ? '<div class="imgs">' + p.images.map((k, i) => urls[k] ? '<img src="' + esc(urls[k]) + '" alt="질문 사진 ' + (i + 1) + '">' : '').join('') + '</div>' : '') +
+    (p.body ? '<div class="body">' + esc(p.body) + '</div>' : '') +
+    '<div class="acts">' +
+    (mine ? '<button class="sb-btn" data-a="solve">' + (p.solved ? '해결 취소' : '해결됨으로 표시') + '</button><button class="sb-btn" data-a="del">삭제</button>' : '<button class="sb-link" data-a="flag">신고</button>') +
+    (T ? '<button class="sb-btn" data-a="' + (p.pinned ? 'unpin' : 'pin') + '">' + (p.pinned ? '고정 해제' : '위에 고정') + '</button>' +
+         '<button class="sb-btn" data-a="' + (p.hidden ? 'unhide' : 'hide') + '">' + (p.hidden ? '숨김 해제' : '숨기기') + '</button>' + (mine ? '' : '<button class="sb-btn" data-a="del">삭제</button>') : '') +
+    '</div></div>' +
+    '<div class="card"><b>답변 ' + (cs || []).length + '</b>' +
+    (cs || []).map(c => '<div class="cmt"><span class="who">' + who(c.profiles) + '</span> <span class="meta">' + ago(c.created_at) + (c.hidden ? ' · 숨김' : '') + '</span>' +
+      '<div class="body" style="margin:4px 0">' + esc(c.body) + '</div><div class="acts">' +
+      (c.user_id === uid ? '<button class="sb-link" data-c="del" data-id="' + c.id + '">삭제</button>' : '<button class="sb-link" data-c="flag" data-id="' + c.id + '">신고</button>') +
+      (T ? '<button class="sb-link" data-c="' + (c.hidden ? 'unhide' : 'hide') + '" data-id="' + c.id + '">' + (c.hidden ? '숨김 해제' : '숨기기') + '</button>' + (c.user_id === uid ? '' : '<button class="sb-link" data-c="del" data-id="' + c.id + '">삭제</button>') : '') +
+      '</div></div>').join('') +
+    (p.hidden ? '' : '<textarea class="f" id="cm" maxlength="1000" placeholder="답변이나 같이 고민한 내용을 적어 주세요"></textarea><button class="sb-btn sb-main" id="cgo">답변 달기</button>') +
+    '<p class="err" id="er"></p></div>';
+  const er = document.getElementById('er');
+  const run = async f => { try { await f(); } catch (e) { er.textContent = SB.msg(e); } };
+  view.querySelectorAll('img').forEach(im => im.onclick = () => { const v = document.getElementById('viewer'); v.querySelector('img').src = im.src; v.style.display = 'flex'; });
+  view.querySelectorAll('[data-a]').forEach(b => b.onclick = () => run(async () => {
+    const a = b.dataset.a;
+    if (a === 'solve') { const { error } = await db().from('posts').update({ solved: !p.solved }).eq('id', id); if (error) throw error; }
+    if (a === 'del') {
+      if (!confirm('이 글과 사진, 답변을 모두 지울까요? 되돌릴 수 없어요.')) return;
+      const { error } = await db().from('posts').delete().eq('id', id); if (error) throw error;
+      if (p.images.length) await db().storage.from('board').remove(p.images);
+      location.hash = '#/'; return;
+    }
+    if (a === 'flag') { if (!confirm('이 글을 신고할까요? 신고가 3번 쌓이면 자동으로 숨겨져요.')) return; await SB.rpc('flag_content', { p_post: id }); alert('신고했어요'); return; }
+    if (['pin', 'unpin', 'hide', 'unhide'].includes(a)) await SB.rpc('moderate', { p_action: a, p_post: id });
+    show(id);
+  }));
+  view.querySelectorAll('[data-c]').forEach(b => b.onclick = () => run(async () => {
+    const a = b.dataset.c, cid = +b.dataset.id;
+    if (a === 'del') { if (!confirm('이 답변을 지울까요?')) return; const { error } = await db().from('comments').delete().eq('id', cid); if (error) throw error; }
+    if (a === 'flag') { if (!confirm('이 답변을 신고할까요?')) return; await SB.rpc('flag_content', { p_comment: cid }); alert('신고했어요'); return; }
+    if (a === 'hide' || a === 'unhide') await SB.rpc('moderate', { p_action: a, p_comment: cid });
+    show(id);
+  }));
+  const go = document.getElementById('cgo');
+  if (go) go.onclick = () => run(async () => {
+    const t = document.getElementById('cm').value.trim(); if (!t) return;
+    go.disabled = true;
+    const { error } = await db().from('comments').insert({ post_id: id, user_id: uid, body: t });
+    go.disabled = false; if (error) throw error; show(id);
+  });
+}
+
+document.getElementById('viewer').onclick = e => { e.currentTarget.style.display = 'none'; };
+
+function route() {
+  if (!me || !me.is_member) { view.innerHTML = ''; return; }
+  const h = location.hash;
+  const m = h.match(/^#\/p\/(\d+)/);
+  if (m) show(+m[1]); else if (h === '#/new') write(); else list();
+}
+window.addEventListener('hashchange', route);
+SB.account(document.getElementById('acct'), {
+  needMember: true,
+  onChange: async p => {
+    me = p; const s = await SB.session(); uid = s && s.user.id;
+    if (!p) view.innerHTML = '<p class="meta">로그인하고 닉네임을 정하면 게시판을 볼 수 있어요.</p>';
+    route();
+  }
+});
+})();
+</script>
+</body></html>
