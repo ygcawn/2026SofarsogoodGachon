@@ -8,42 +8,41 @@ d.textContent=/iPhone|iPad/i.test(navigator.userAgent)?'카카오톡 안에서 �
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>토익 공부</title>
 <style>
-body{margin:0;background:#fafaf7;color:#1a1a1a;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.6}
+body{margin:0;background:#fafaf7;color:#1a1a1a;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.6;font-size:16px}
 main{max-width:480px;margin:0 auto;padding:48px 20px}
 h1{font-size:24px;margin:0 0 28px}
-a{display:block;padding:20px;margin-bottom:14px;border:1.5px solid #222;border-radius:12px;color:#1a1a1a;text-decoration:none;font-size:19px;font-weight:600;background:#fff}
-a span{display:block;font-size:15px;font-weight:400;color:#555;margin-top:4px}
-a:active{background:#eee}
-#nick{margin:-4px 0 14px;padding:14px 16px;border:1.5px dashed #555;border-radius:12px;background:#fff;font-size:16px}
-#nick .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#nick input{font:inherit;padding:8px 10px;border:1.5px solid #222;border-radius:8px;width:10em;background:#fff;color:#111}
-#nick button{font:inherit;padding:8px 14px;border:1.5px solid #222;border-radius:8px;background:#111;color:#fff;cursor:pointer}
-#nick .msg{color:#b00020;font-size:15px;margin-top:6px}
-#nick .tip{color:#555;font-size:14px;margin-top:6px}
+a.card{display:block;padding:20px;margin-bottom:14px;border:1.5px solid #222;border-radius:12px;color:#1a1a1a;text-decoration:none;font-size:19px;font-weight:600;background:#fff}
+a.card span{display:block;font-size:15px;font-weight:400;color:#555;margin-top:4px}
+a.card:active{background:#eee}
+.box{margin:0 0 14px;padding:14px 16px;border:1.5px dashed #555;border-radius:12px;background:#fff}
+.box h2{font-size:16px;margin:0 0 6px}
+details.box summary{cursor:pointer;font-weight:600}
+textarea{font:inherit;width:100%;box-sizing:border-box;min-height:90px;padding:8px 10px;border:1.5px solid #222;border-radius:8px;background:#fff;color:#111;margin:8px 0}
 </style></head><body><main>
 <h1>토익 공부</h1>
-<a href="vocab/">토익캠프 단어 암기<span>Day별 훑기 → 암기 → 주제 테스트</span></a>
-<a href="part5/">Part 5 무한 생성기<span>문법 문제 무한 연습 · 실전 30문제</span></a>
-<div id="nick"></div>
-</main><script>
-(function(){
-const URL='https://script.google.com/macros/s/AKfycbyR-SWGoW6FZR6TQYfZ3j1Qx-AjfAA6h-f24jtHChoo-aTyOz0-W1V3YwBQojm1xKld/exec',K='p5lb',box=document.getElementById('nick');
-let st;try{st=JSON.parse(localStorage.getItem(K))||{}}catch(e){st={}}
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function draw(msg){
- if(st.nick){box.innerHTML='<div class="row">순위표 닉네임: <b>'+esc(st.nick)+'</b></div><div class="tip">생성기에서 푼 문제가 이 닉네임으로 기록돼요.</div>';return}
- box.innerHTML='<div class="row"><span>내 닉네임 설정하기</span><input id="nn" maxlength="12" placeholder="2~12자"><button id="nb">등록</button></div>'+(msg?'<div class="msg">'+esc(msg)+'</div>':'<div class="tip">한 번 정하면 생성기 순위표에 계속 이 이름으로 기록돼요. 다른 사람과 겹칠 수 없어요.</div>');
- document.getElementById('nb').onclick=reg;document.getElementById('nn').onkeydown=e=>{if(e.key==='Enter')reg()};
-}
-function reg(){const n=document.getElementById('nn').value.trim();
- if(!/^[가-힣A-Za-z0-9_]{2,12}$/.test(n)||!/[^0-9]/.test(n))return draw('2~12자 한글·영문·숫자·_ (숫자만은 안 돼요)');
- draw('확인 중…');
- fetch(URL,{method:'POST',body:JSON.stringify({action:'register',nickname:n})}).then(r=>r.json()).then(r=>{
-  if(!r.ok)return draw(r.error||'등록 실패');
-  try{st=JSON.parse(localStorage.getItem(K))||{}}catch(e){st={}}
-  st.nick=r.nickname;st.token=r.token;try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}draw();
- }).catch(()=>draw('연결 실패. 잠시 뒤 다시 시도해 주세요'));}
-draw();
-})();
+<div class="box" id="acct"><h2>내 계정</h2><div id="acctBody"></div></div>
+<a class="card" href="vocab/">토익캠프 단어 암기<span>Day별 훑기 → 암기 → 주제 테스트</span></a>
+<a class="card" href="part5/">Part 5 무한 생성기<span>문법 문제 무한 연습 · 실전 30문제 · 순위표</span></a>
+<a class="card" href="board/">질문 게시판<span>틀린 문제 사진 올리고 같이 풀기</span></a>
+<details class="box" id="contact"><summary>문의·건의 보내기</summary>
+<textarea id="cMsg" maxlength="1000" placeholder="기능 건의, 오타 제보, 문의 무엇이든 (최대 1000자)"></textarea>
+<div class="sb-row"><input class="sb-in" id="cMail" type="email" maxlength="120" placeholder="답장 받을 메일 (선택)"><button class="sb-btn sb-main" id="cSend">보내기</button></div>
+<div class="sb-note" id="cNote">로그인한 사람만 보낼 수 있어요.</div>
+</details>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/sb.js"></script>
+<script>
+SB.account(document.getElementById('acctBody'));
+document.getElementById('cSend').onclick = async () => {
+  const note = document.getElementById('cNote'), m = document.getElementById('cMsg').value.trim(), mail = document.getElementById('cMail').value.trim();
+  if (!m) { note.textContent = '내용을 적어 주세요'; return; }
+  try {
+    const s = await SB.session(); if (!s) { note.textContent = '먼저 위에서 로그인해 주세요'; return; }
+    const { error } = await SB.client.from('reports').insert({ user_id: s.user.id, kind: 'contact', message: m, reply_email: mail || null });
+    if (error) throw error;
+    document.getElementById('cMsg').value = ''; note.textContent = '보냈어요. 고마워요!';
+  } catch (e) { note.textContent = SB.msg(e); }
+};
 </script>
 </body></html>

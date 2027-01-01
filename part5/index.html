@@ -18,12 +18,14 @@ d.textContent=/iPhone|iPad/i.test(navigator.userAgent)?'카카오톡 안에서 �
 #lb input{font:inherit;padding:7px 10px;border:1.5px solid #222;border-radius:8px;width:11em;background:#fff;color:#111}
 #lb button{font:inherit;padding:7px 12px;border:1.5px solid #222;border-radius:8px;background:#fff;color:#111;cursor:pointer}
 #lb .msg{color:#b00020}
-#lbp{display:none;margin-top:10px;border:1.5px solid #222;border-radius:10px;background:#fff;padding:10px 12px}
+#lbp{display:none;clear:both;margin-top:10px;border:1.5px solid #222;border-radius:10px;background:#fff;padding:10px 12px}
 #lbp .lbt{font-weight:700;margin-bottom:8px}
 #lbp .tabs button[aria-pressed=true]{background:#111;color:#fff}
 #lbp ol{margin:0;padding-left:2em;max-height:340px;overflow:auto}
 #lbp li{padding:3px 0}
 #lbp .cr{width:22px;height:17px;vertical-align:-2px;margin-right:6px}
+#lb .sb-link{border:0;padding:4px;background:none}
+#lb .sb-main{background:#111;color:#fff}
 #lbp li.me{font-weight:700;text-decoration:underline}
 #lbp .n{float:right;font-variant-numeric:tabular-nums}
 </style>
@@ -629,7 +631,7 @@ function choose(i){if(done)return;done=true;const q=cur,ok=q.opts[i]===q.ans;rec
  $('#inf .q').innerHTML=`${101+(sess.n-1)%30}. `+gloss(q.q).replace('___',`<u>${esc(q.ans)}</u>`);
  $('#inf').querySelectorAll('.opt').forEach((b,j)=>{b.innerHTML=`<b>(${L[j]})</b><span>${gloss(q.opts[j])}</span>`});
  const e=$('#inf .exp');e.hidden=false;e.innerHTML=`<div class="verdict ${ok?'good':'bad'}">${ok?'정답!':'오답'} <span class="mut">정답: ${esc(q.ans)}</span></div><p>${esc(q.exp)}</p><p class="mut">밑줄 점선 단어에 마우스를 올리거나 눌러 보면 뜻이 나와요.</p><div class="acts"><button class="pri" id="nx">다음 문제 <kbd>Enter</kbd></button></div>`;
- $('#nx').onclick=next;$('#nx').focus()}
+ $('#nx').onclick=next;try{window.onAnswered&&onAnswered(q,e.querySelector('.acts'))}catch(_){}$('#nx').focus()}
 
 /* ================= 실전 30 ================= */
 let SET=null;
@@ -666,40 +668,55 @@ S.on=TYPES.slice();next();
 }
 </script>
 <script>
-/* 순위표: 구글 시트(Apps Script)에 푼 문제 수를 모음. LB_URL이 비어 있으면 꺼짐. */
+/* 순위표 · 문제 신고 (Supabase). GitHub 주소에서만 켜짐 */
 (function(){
-const LB_URL='https://script.google.com/macros/s/AKfycbyR-SWGoW6FZR6TQYfZ3j1Qx-AjfAA6h-f24jtHChoo-aTyOz0-W1V3YwBQojm1xKld/exec';
-const on=LB_URL&&(/github\.io$/.test(location.hostname)||/[?&]lb=1/.test(location.search));
+const on=/github\.io$/.test(location.hostname)||/[?&]lb=1/.test(location.search);
 if(!on)return;
-const K='p5lb',st=(()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}})();
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
-const day=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
-st.pending=st.pending||0;if(st.day!==day()){st.day=day();st.today=0}
+const K='p5lb';
+const ld=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}};
+const sv=s=>{try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}};
+let me=null,tok=null,busy=false,acct=null;
+// 모듈을 불러오기 전에도 푼 수는 이 폰에 먼저 쌓아 둠
+window.LB={add(n){const s=ld();s.pending=(s.pending||0)+n;sv(s);if(s.pending>=5)flush()}};
 const box=document.getElementById('lb'),row=document.getElementById('lbrow'),pan=document.getElementById('lbp'),list=document.getElementById('lbl');
-box.style.display='block';let range='all',busy=false;
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const post=b=>fetch(LB_URL,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json());
-function draw(msg){
- if(!st.nick){row.innerHTML='<span>순위표에 쓸 닉네임</span><input id="lbn" maxlength="12" placeholder="2~12자"><button id="lbreg">등록</button><button id="lbshow">순위 보기</button>'+(msg?'<span class="msg">'+esc(msg)+'</span>':'');
-  document.getElementById('lbreg').onclick=reg;document.getElementById('lbn').onkeydown=e=>{if(e.key==='Enter'){e.stopPropagation();reg()}};}
- else row.innerHTML='<span><b>'+esc(st.nick)+'</b> · 오늘 '+(st.today||0)+'문제</span><button id="lbshow">순위 보기</button>'+(msg?'<span class="msg">'+esc(msg)+'</span>':'');
- document.getElementById('lbshow').onclick=toggle;
+box.style.display='block';
+row.innerHTML='<div id="lbacct" style="flex:1 1 auto"></div><button class="sb-btn" id="lbshow">순위 보기</button>';
+const base=new URL('../assets/',location.href).href;
+const load=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=base+src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+async function flush(){
+ if(!me||busy||!window.SB)return;const c=Math.min(ld().pending||0,50);if(c<1)return;busy=true;
+ try{await SB.rpc('add_solved',{p_n:c});const t=ld();t.pending=Math.max(0,(t.pending||0)-c);sv(t);acct&&acct.refresh()}
+ catch(e){console.warn(e)}finally{busy=false}
 }
-function reg(){const n=document.getElementById('lbn').value.trim();
- if(!/^[가-힣A-Za-z0-9_]{2,12}$/.test(n)||!/[^0-9]/.test(n))return draw('2~12자 한글·영문·숫자·_ (숫자만은 안 돼요)');
- draw('확인 중…');post({action:'register',nickname:n}).then(r=>{if(!r.ok)return draw(r.error||'등록 실패');st.nick=r.nickname;st.token=r.token;save();draw();flush()}).catch(()=>draw('연결 실패. 잠시 뒤 다시 시도해 주세요'));}
-function flush(){if(!st.nick||busy||st.pending<1)return;const c=Math.min(st.pending,50);busy=true;
- post({action:'add',nickname:st.nick,token:st.token,count:c}).then(r=>{if(r.ok){st.pending-=c;save()}}).catch(()=>{}).finally(()=>{busy=false});}
-function beacon(){if(!st.nick||st.pending<1||!navigator.sendBeacon)return;const c=Math.min(st.pending,50);
- if(navigator.sendBeacon(LB_URL,new Blob([JSON.stringify({action:'add',nickname:st.nick,token:st.token,count:c})],{type:'text/plain'}))){st.pending-=c;save()}}
+function beacon(){ // 페이지를 닫거나 다른 앱으로 갈 때
+ const s=ld(),c=Math.min(s.pending||0,50);if(!me||!tok||c<1)return;
+ try{fetch(SB_CONFIG.url+'/rest/v1/rpc/add_solved',{method:'POST',keepalive:true,headers:{apikey:SB_CONFIG.anonKey,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({p_n:c})});s.pending-=c;sv(s)}catch(e){}
+}
 const CC=[['#f5c518','#b8860b','금'],['#c8ccd2','#7d838c','은'],['#d9905a','#8a5226','동']];
 const crown=i=>'<svg class="cr" viewBox="0 0 24 18" role="img" aria-label="'+CC[i][2]+'왕관"><path d="M2 16 L1 4 L7 9 L12 1 L17 9 L23 4 L22 16 Z" fill="'+CC[i][0]+'" stroke="'+CC[i][1]+'" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="11" r="1.8" fill="#fff" opacity=".8"/></svg>';
-function load(){list.innerHTML='<li>불러오는 중…</li>';fetch(LB_URL).then(r=>r.json()).then(r=>{const a=(r&&r[range])||[];
- list.innerHTML=a.length?a.map(([n,c],i)=>'<li'+(n===st.nick?' class="me"':'')+'>'+(i<3?crown(i):'')+esc(n)+'<span class="n">'+c+'문제</span></li>').join(''):'<li>아직 기록이 없어요</li>'}).catch(()=>{list.innerHTML='<li>불러오지 못했어요</li>'});}
-function toggle(){const o=pan.style.display==='block';pan.style.display=o?'none':'block';if(!o){flush();setTimeout(load,800)}}
-window.LB={add(n){if(st.day!==day()){st.day=day();st.today=0}st.today=(st.today||0)+n;st.pending+=n;save();if(st.nick){draw();if(st.pending>=5)flush()}}};
+async function board(){
+ list.innerHTML='<li>불러오는 중…</li>';
+ try{const a=await SB.rpc('leaderboard',{p_limit:50});
+  list.innerHTML=a.length?a.map((r,i)=>'<li'+(me&&r.nickname===me.nickname?' class="me"':'')+'>'+(i<3?crown(i):'')+SB.esc(r.nickname)+'<span class="n">'+Number(r.total).toLocaleString()+'문제</span></li>').join(''):'<li>아직 기록이 없어요</li>'}
+ catch(e){list.innerHTML='<li>불러오지 못했어요</li>'}
+}
+document.getElementById('lbshow').onclick=()=>{const o=pan.style.display==='block';pan.style.display=o?'none':'block';if(!o){flush();setTimeout(board,500)}};
+// 문제 신고: 정답 확인 뒤 버튼
+window.onAnswered=(q,acts)=>{
+ const b=document.createElement('button');b.className='sb-link';b.textContent='문제 신고';b.style.marginLeft='auto';
+ b.onclick=async()=>{
+  if(!window.SB||!me){alert('로그인하고 닉네임을 정하면 신고할 수 있어요 (위쪽 "구글로 로그인")');return}
+  const m=prompt('이 문제에서 이상한 점을 적어 주세요 (예: 보기 두 개가 다 맞아 보여요)');if(!m||!m.trim())return;
+  try{const s=await SB.session();const{error}=await SB.client.from('reports').insert({user_id:s.user.id,kind:'problem',question:{q:q.q,opts:q.opts,ans:q.ans,type:q.type,exp:q.exp},message:m.trim().slice(0,1000)});
+   if(error)throw error;b.textContent='신고했어요. 고마워요!';b.disabled=true}catch(e){alert(SB.msg(e))}
+ };
+ acts.appendChild(b);
+};
+(window.SB?Promise.resolve():load('config.js').then(()=>load('sb.js'))).then(()=>{
+ acct=SB.account(document.getElementById('lbacct'),{compact:true,onChange:p=>{me=p;if(p){SB.session().then(s=>{tok=s&&s.access_token});flush()}}});
+ SB.ready.then(c=>{c&&c.auth.onAuthStateChange((ev,s)=>{tok=s&&s.access_token})});
+}).catch(()=>{row.querySelector('#lbacct').textContent='순위표를 불러오지 못했어요'});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')beacon()});
-draw();flush();
 })();
 </script>
 </body>
