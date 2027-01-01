@@ -172,7 +172,7 @@ async function list(more) {
 }
 
 // ---------- 글쓰기 ----------
-function compress(file, max = 1600, qs = [0.82, 0.7, 0.6, 0.5]) {
+function compress(file, max = 1280, qs = [0.8, 0.7, 0.6, 0.5]) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
@@ -181,7 +181,7 @@ function compress(file, max = 1600, qs = [0.82, 0.7, 0.6, 0.5]) {
       c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      const tryQ = qs => c.toBlob(b => { if (!b) return rej(new Error('사진을 처리하지 못했어요')); if (b.size <= 1500000 || qs.length === 1) res(b); else tryQ(qs.slice(1)); }, 'image/jpeg', qs[0]);
+      const tryQ = qs => c.toBlob(b => { if (!b) return rej(new Error('사진을 처리하지 못했어요')); if (b.size <= 700000 || qs.length === 1) res(b); else tryQ(qs.slice(1)); }, 'image/jpeg', qs[0]);
       tryQ(qs);   // 다시 그리면서 촬영 위치 같은 정보(EXIF)는 지워짐
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('이 사진 형식은 열 수 없어요. 캡처하거나 JPG로 바꿔 주세요')); };
