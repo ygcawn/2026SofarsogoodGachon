@@ -59,11 +59,14 @@
     try { const s = JSON.parse(localStorage.getItem(LEGACY_KEY)) || {}; return s; } catch (e) { return {}; }
   }
   function saveLegacyLocal(s) { try { localStorage.setItem(LEGACY_KEY, JSON.stringify(s)); } catch (e) {} }
-  function legacy() { const s = legacyLocal(); return s.nick && s.token && !s.claimed ? s : null; }
+  function legacy() { const s = legacyLocal(); return s.nick && s.token && !s.claimed && !s.gone ? s : null; }
   async function claim() {
     const c = await ready, l = legacy(); if (!c || !l) return 0;
     const { data, error } = await c.rpc('claim_legacy', { p_nick: l.nick, p_token: l.token });
-    if (error) throw error;
+    if (error) {
+      if (/예전 기록이 없어요/.test(error.message || '')) { const s = legacyLocal(); s.gone = true; saveLegacyLocal(s); }
+      throw error;
+    }
     const s = legacyLocal(); s.claimed = true; saveLegacyLocal(s);
     return data;
   }

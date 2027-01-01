@@ -58,8 +58,9 @@ const TAGS = ['Part 5', 'Part 6', 'Part 7', '어휘', '기타'];
 const PAGE = 20;
 const view = document.getElementById('view');
 const esc = SB.esc;
-let me = null, uid = null;
+let me = null, uid = null, lastKey = null;
 const state = { tag: '', q: '', rows: [], done: false };
+let seq = 0;   // 가장 마지막 요청만 화면에 반영
 
 const ago = t => {
   const d = (Date.now() - new Date(t)) / 1000;
@@ -79,6 +80,7 @@ async function signed(paths) {
 
 // ---------- 목록 ----------
 async function list(more) {
+  const my = ++seq;
   if (!more) { state.rows = []; state.done = false; }
   if (!more) view.innerHTML =
     '<div class="bar"><button class="sb-btn sb-main" id="write">질문 쓰기</button>' +
@@ -95,10 +97,13 @@ async function list(more) {
   if (state.tag) r = r.eq('tag', state.tag);
   if (state.q) r = r.ilike('title', '%' + state.q.replace(/[%_\\]/g, m => '\\' + m) + '%');
   const { data, error } = await r;
+  if (my !== seq) return;
   const box = document.getElementById('rows');
   if (error) { box.innerHTML = '<p class="err">' + esc(SB.msg(error)) + '</p>'; return; }
-  state.rows.push(...data); state.done = data.length < PAGE;
+  const seen = new Set(state.rows.map(p => p.id));
+  state.rows.push(...data.filter(p => !seen.has(p.id))); state.done = data.length < PAGE;
   const urls = await signed(state.rows.filter(p => p.images.length).map(p => p.images[0]));
+  if (my !== seq) return;
   box.innerHTML = state.rows.length ? state.rows.map(p =>
     '<a class="post" href="#/p/' + p.id + '">' +
     (p.images.length && urls[p.images[0]] ? '<img class="th" src="' + esc(urls[p.images[0]]) + '" alt="">' : '<div class="th"></div>') +
@@ -173,12 +178,14 @@ function write() {
 
 // ---------- 글 보기 ----------
 async function show(id) {
+  const my = ++seq;
   view.innerHTML = '<p class="meta">불러오는 중…</p>';
   const { data: p, error } = await db().from('posts')
     .select('id,user_id,title,body,tag,images,solved,pinned,hidden,created_at,profiles(nickname,role)').eq('id', id).maybeSingle();
   if (error || !p) { view.innerHTML = '<p class="err">' + (error ? esc(SB.msg(error)) : '없거나 숨겨진 글이에요') + '</p><a href="#/">목록으로</a>'; return; }
   const { data: cs } = await db().from('comments').select('id,user_id,body,hidden,created_at,profiles(nickname,role)').eq('post_id', id).order('created_at');
   const urls = await signed(p.images);
+  if (my !== seq) return;
   const mine = p.user_id === uid, T = me && me.role === 'teacher';
   view.innerHTML =
     '<a href="#/">← 목록</a><div class="card"><div class="t" style="font-size:19px;font-weight:700">' +
@@ -243,7 +250,10 @@ window.addEventListener('hashchange', route);
 SB.account(document.getElementById('acct'), {
   needMember: true,
   onChange: async p => {
-    me = p; const s = await SB.session(); uid = s && s.user.id;
+    const key = p ? [p.nickname, p.role, p.is_member].join('|') : '';
+    const s = await SB.session(); const u = s && s.user.id;
+    if (key === lastKey && u === uid && view.innerHTML) { me = p; return; }   // 바뀐 게 없으면 다시 그리지 않음
+    lastKey = key; me = p; uid = u;
     if (!p) view.innerHTML = '<p class="meta">로그인하고 닉네임을 정하면 게시판을 볼 수 있어요.</p>';
     route();
   }
