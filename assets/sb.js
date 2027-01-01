@@ -133,7 +133,7 @@
         if (a === 'nick') { await rpc('set_nickname', { p_nick: input.value.trim() }); await draw(); }
         if (a === 'code') {
           const r = String(await rpc('join_class', { p_code: input.value }));
-          if (r === 'ok') await draw('입장했어요');
+          if (r.startsWith('ok')) { SB.joined = Number(r.split(':')[1]) || null; await draw('입장했어요'); }
           else if (r.startsWith('wrong')) await draw('비밀번호가 맞지 않아요. 10분 안에 ' + r.split(':')[1] + '번 더 시도할 수 있어요', true);
           else if (r === 'locked') await draw('너무 많이 틀려서 10분 동안 잠겼어요. 잠시 뒤 다시 시도해 주세요', true);
           else await draw('지금 시도가 너무 많아요. 10분 뒤 다시 시도해 주세요', true);

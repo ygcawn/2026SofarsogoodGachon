@@ -43,10 +43,15 @@ label{font-weight:600}
 #viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:50}
 #viewer img{max-width:100%;max-height:100%}
 .more{display:block;margin:10px auto}
+.more[hidden]{display:none}
+#bsel{padding-bottom:10px;border-bottom:1.5px solid #222;margin-bottom:12px;align-items:center}
+#bsel .lb{font-weight:700;margin-right:2px}
+#bsel .chip{border-radius:8px}
 </style></head><body><main>
 <a class="home" href="../">← 처음 화면</a>
 <h1>질문 게시판</h1>
 <div class="box" id="acct"></div>
+<div id="boards"></div>
 <div id="view"></div>
 </main>
 <div id="viewer" role="dialog" aria-label="사진 크게 보기"><img alt=""></div>
@@ -59,7 +64,7 @@ const PAGE = 20;
 const view = document.getElementById('view');
 const esc = SB.esc;
 let me = null, uid = null, lastKey = null;
-const state = { tag: '', q: '', rows: [], done: false };
+const state = { tag: '', q: '', rows: [], done: false, board: 1, boards: [] };
 let seq = 0;   // 가장 마지막 요청만 화면에 반영
 
 const ago = t => {
@@ -78,6 +83,42 @@ async function signed(paths) {
   const m = {}; (data || []).forEach(d => { if (d.signedUrl) m[d.path] = d.signedUrl; }); return m;
 }
 
+// ---------- 게시판 고르기 (비밀번호마다 다른 게시판) ----------
+const boardsEl = document.getElementById('boards');
+const boardName = () => (state.boards.find(x => x.id === state.board) || {}).name || '';
+async function loadBoards(pick) {
+  const [{ data }, more] = await Promise.all([db().rpc('my_boards'), SB.rpc('more_boards').catch(() => false)]);
+  state.boards = (data || []).map(x => ({ id: Number(x.id), name: x.name }));
+  let saved = null; try { saved = Number(localStorage.getItem('board_sel')); } catch (e) {}
+  const has = id => state.boards.some(x => x.id === id);
+  state.board = has(pick) ? pick : has(saved) ? saved : (state.boards[0] || { id: 1 }).id;
+  drawBoards(more);
+}
+function drawBoards(more) {
+  const many = state.boards.length > 1;
+  boardsEl.innerHTML =
+    (many ? '<div class="bar" id="bsel"><span class="lb">게시판</span>' + state.boards.map(x => '<button class="chip" data-b="' + x.id + '" aria-pressed="' + (x.id === state.board) + '">' + esc(x.name) + '</button>').join('') + '</div>' : '') +
+    (more ? '<details class="meta" id="join2"><summary>다른 게시판 비밀번호가 있어요</summary>' +
+            '<div class="sb-row"><input class="sb-in" type="password" autocomplete="off" maxlength="100" placeholder="안내받은 비밀번호"><button class="sb-btn">입장</button></div><p class="meta" id="j2m"></p></details>' : '');
+  boardsEl.querySelectorAll('#bsel .chip').forEach(c => c.onclick = () => {
+    state.board = +c.dataset.b; try { localStorage.setItem('board_sel', state.board); } catch (e) {}
+    state.tag = ''; state.q = ''; drawBoards(more); location.hash = '#/'; list();
+  });
+  const j = document.getElementById('join2');
+  if (j) j.querySelector('button').onclick = async () => {
+    const m = document.getElementById('j2m');
+    try {
+      const r = String(await SB.rpc('join_class', { p_code: j.querySelector('input').value }));
+      if (r.startsWith('ok')) {
+        const n = Number(r.split(':')[1]) || state.board;
+        try { localStorage.setItem('board_sel', n); } catch (e) {}
+        await loadBoards(n); location.hash = '#/'; list();
+      } else m.textContent = r.startsWith('wrong') ? '비밀번호가 맞지 않아요. 10분 안에 ' + r.split(':')[1] + '번 더 시도할 수 있어요'
+        : r === 'locked' ? '너무 많이 틀려서 10분 동안 잠겼어요' : '지금 시도가 너무 많아요. 10분 뒤 다시 시도해 주세요';
+    } catch (e) { m.textContent = SB.msg(e); }
+  };
+}
+
 // ---------- 목록 ----------
 async function list(more) {
   const my = ++seq;
@@ -93,6 +134,7 @@ async function list(more) {
   document.querySelectorAll('#tags .chip').forEach(b => b.onclick = () => { state.tag = b.dataset.t; list(); });
   let r = db().from('posts').select('id,title,tag,images,solved,pinned,hidden,comment_count,created_at,profiles(nickname,role)')
     .order('pinned', { ascending: false }).order('created_at', { ascending: false })
+    .eq('board_id', state.board)
     .range(state.rows.length, state.rows.length + PAGE - 1);
   if (state.tag) r = r.eq('tag', state.tag);
   if (state.q) r = r.ilike('title', '%' + state.q.replace(/[%_\\]/g, m => '\\' + m) + '%');
@@ -134,7 +176,7 @@ function compress(file) {
 function write() {
   const files = [];
   view.innerHTML =
-    '<div class="card"><label for="ti">제목</label><input class="f" id="ti" maxlength="80" placeholder="예: Actual Test 9 118번 왜 accordance?">' +
+    '<div class="card">' + (state.boards.length > 1 ? '<p class="meta">올릴 게시판: <b>' + esc(boardName()) + '</b></p>' : '') + '<label for="ti">제목</label><input class="f" id="ti" maxlength="80" placeholder="예: Actual Test 9 118번 왜 accordance?">' +
     '<label for="tg">분류</label><select class="f" id="tg">' + TAGS.map(t => '<option>' + t + '</option>').join('') + '</select>' +
     '<label for="bd">내용</label><textarea class="f" id="bd" maxlength="2000" placeholder="어디가 헷갈렸는지, 내가 고른 답과 이유를 적으면 답을 받기 쉬워요"></textarea>' +
     '<label>사진 (최대 3장)</label><div class="warn">질문할 <b>문제 부분만</b> 잘라서 올려 주세요. 교재 페이지 전체 사진은 올리지 마세요. 얼굴·이름표·알림 창이 찍히지 않았는지도 확인해 주세요.</div>' +
@@ -159,12 +201,12 @@ function write() {
       for (let i = 0; i < files.length; i++) {
         btn.textContent = '사진 올리는 중 ' + (i + 1) + '/' + files.length;
         const blob = await compress(files[i].f);
-        const path = uid + '/' + Date.now() + '_' + i + '.jpg';
+        const path = state.board + '/' + uid + '/' + Date.now() + '_' + i + '.jpg';
         const { error } = await db().storage.from('board').upload(path, blob, { contentType: 'image/jpeg' });
         if (error) throw error; up.push(path);
       }
       btn.textContent = '글 올리는 중';
-      const { data, error } = await db().from('posts').insert({ user_id: uid, title, tag: document.getElementById('tg').value,
+      const { data, error } = await db().from('posts').insert({ board_id: state.board, user_id: uid, title, tag: document.getElementById('tg').value,
         body: document.getElementById('bd').value.trim(), images: up }).select('id').single();
       if (error) throw error;
       files.forEach(f => URL.revokeObjectURL(f.url));
@@ -255,8 +297,10 @@ SB.account(document.getElementById('acct'), {
     const s = await SB.session(); const u = s && s.user.id;
     if (key === lastKey && u === uid && view.innerHTML) { me = p; return; }   // 바뀐 게 없으면 다시 그리지 않음
     lastKey = key; me = p; uid = u;
+    boardsEl.innerHTML = '';
     if (!p) view.innerHTML = '<p class="meta">로그인하고 닉네임을 정하면 게시판을 볼 수 있어요.</p>';
     else if (!p.is_member) view.innerHTML = '<p class="meta">위에 게시판 비밀번호를 입력하면 글을 보고 쓸 수 있어요.</p>';
+    else await loadBoards(SB.joined);
     route();
   }
 });
