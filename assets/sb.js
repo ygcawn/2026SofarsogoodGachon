@@ -115,7 +115,7 @@
             ' · 전체 ' + Number(p.total || 0).toLocaleString() + '문제</span>' +
             (lg && !p.legacy_claimed ? '<button class="sb-btn" data-a="claim">예전 기록 "' + esc(lg.nick) + '" 합치기</button>' : '') +
             '<button class="sb-link" data-a="logout">로그아웃</button></div>' +
-            (needCode ? '<div class="sb-row"><span>게시판 비밀번호</span><input class="sb-in" type="password" autocomplete="off" maxlength="100" placeholder="선생님이 알려 준 비밀번호"><button class="sb-btn sb-main" data-a="code">입장</button></div>' +
+            (needCode ? '<div class="sb-row"><span>게시판 비밀번호</span><input class="sb-in" type="password" autocomplete="off" maxlength="100" placeholder="안내받은 비밀번호"><button class="sb-btn sb-main" data-a="code">입장</button></div>' +
                         note('게시판은 비밀번호를 입력한 사람만 볼 수 있어요. 한 번 입력하면 이 계정은 계속 들어올 수 있어요.') : '') +
             (flash ? note(flash, bad) : ''));
       }
