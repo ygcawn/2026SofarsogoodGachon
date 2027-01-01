@@ -115,8 +115,8 @@
             ' · 전체 ' + Number(p.total || 0).toLocaleString() + '문제</span>' +
             (lg && !p.legacy_claimed ? '<button class="sb-btn" data-a="claim">예전 기록 "' + esc(lg.nick) + '" 합치기</button>' : '') +
             '<button class="sb-link" data-a="logout">로그아웃</button></div>' +
-            (needCode ? '<div class="sb-row"><span>반 코드</span><input class="sb-in" placeholder="선생님이 알려 준 코드"><button class="sb-btn" data-a="code">입장</button></div>' +
-                        note('게시판은 반 코드를 입력한 사람만 볼 수 있어요.') : '') +
+            (needCode ? '<div class="sb-row"><span>게시판 비밀번호</span><input class="sb-in" type="password" autocomplete="off" maxlength="100" placeholder="선생님이 알려 준 비밀번호"><button class="sb-btn sb-main" data-a="code">입장</button></div>' +
+                        note('게시판은 비밀번호를 입력한 사람만 볼 수 있어요. 한 번 입력하면 이 계정은 계속 들어올 수 있어요.') : '') +
             (flash ? note(flash, bad) : ''));
       }
       bind();
@@ -131,7 +131,13 @@
         if (a === 'retry') await draw();
         if (a === 'claim') { const n = await claim(); await draw('예전 기록 ' + n + '문제를 이어받았어요'); }
         if (a === 'nick') { await rpc('set_nickname', { p_nick: input.value.trim() }); await draw(); }
-        if (a === 'code') { await rpc('join_class', { p_code: input.value.trim() }); await draw('입장했어요'); }
+        if (a === 'code') {
+          const r = String(await rpc('join_class', { p_code: input.value }));
+          if (r === 'ok') await draw('입장했어요');
+          else if (r.startsWith('wrong')) await draw('비밀번호가 맞지 않아요. 10분 안에 ' + r.split(':')[1] + '번 더 시도할 수 있어요', true);
+          else if (r === 'locked') await draw('너무 많이 틀려서 10분 동안 잠겼어요. 잠시 뒤 다시 시도해 주세요', true);
+          else await draw('지금 시도가 너무 많아요. 10분 뒤 다시 시도해 주세요', true);
+        }
       } catch (e) { await draw(msg(e), true); }
       finally { busy = false; }
     }
